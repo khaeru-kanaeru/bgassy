@@ -1,0 +1,6 @@
+{
+  "name": "Pembagi Assy Terpadu",
+  "description": "Aplikasi pembagian dan keseimbangan beban kerja Assy antar Shift (Card Grid Edition).",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

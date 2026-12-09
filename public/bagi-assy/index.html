@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="pink">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembagi Assy</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        primary: {
+                            50: 'var(--color-primary-50)', 100: 'var(--color-primary-100)',
+                            200: 'var(--color-primary-200)', 300: 'var(--color-primary-300)',
+                            400: 'var(--color-primary-400)', 500: 'var(--color-primary-500)',
+                            600: 'var(--color-primary-600)', 700: 'var(--color-primary-700)',
+                            800: 'var(--color-primary-800)', 900: 'var(--color-primary-900)'
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+
+    <!-- Stylesheet Terpisah -->
+    <link rel="stylesheet" href="./style.css?v=11">
+</head>
+<body class="antialiased">
+
+    <!-- Tooltips & Context Menu -->
+    <div id="historyTooltip" class="hidden fixed z-[100] glass-panel rounded-2xl p-4 w-72 pointer-events-none transition-all duration-300 opacity-0 transform scale-95 shadow-2xl"></div>
+    <div id="remarkTooltip" class="hidden fixed z-[100] bg-white/95 backdrop-blur-md border border-primary-200 rounded-xl p-3 w-52 pointer-events-none transition-all duration-300 opacity-0 transform scale-95 text-[11px] shadow-xl"></div>
+
+    <div id="categoryContextMenu" class="hidden fixed glass-panel rounded-2xl py-2 z-[150] w-52 text-sm animate-fade-in shadow-xl">
+        <div class="px-4 py-2 text-[10px] font-extrabold text-primary-400 uppercase tracking-widest mb-1 flex items-center gap-2 border-b border-white/50 pb-1">
+            <i data-lucide="tag" class="w-3 h-3"></i> Pindah Kategori
+        </div>
+        <button onclick="changeAssyCategory('SMV (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMV (Line 1)</button>
+        <button onclick="changeAssyCategory('SMV (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMV (Line 2)</button>
+        <button onclick="changeAssyCategory('REG (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">REG (Line 1)</button>
+        <button onclick="changeAssyCategory('REG (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">REG (Line 2)</button>
+        <button onclick="changeAssyCategory('SMC (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMC (Line 1)</button>
+        <button onclick="changeAssyCategory('SMC (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMC (Line 2)</button>
+    </div>
+
+    <div id="teamSelectorMenu" class="hidden fixed bg-white/95 backdrop-blur-md rounded-2xl py-2 z-[200] w-48 text-sm animate-fade-in shadow-2xl border border-primary-200">
+        <div class="px-4 py-2 text-[10px] font-extrabold text-primary-400 uppercase tracking-widest mb-1 flex items-center gap-2 border-b border-primary-50">
+            <i data-lucide="sun-moon" class="w-3 h-3"></i> Pilih Shift
+        </div>
+        <div id="teamSelectorOptions" class="max-h-48 overflow-y-auto custom-scrollbar"></div>
+    </div>
+
+    <!-- HEADER: TRUE FULLSCREEN WIDTH -->
+    <header class="bg-primary-50/70 backdrop-blur-xl border-b border-primary-100/60 shrink-0 h-16 z-40 shadow-sm sticky top-0 transition-colors duration-300">
+        <div class="w-full px-4 sm:px-6 h-full flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-primary-300 to-primary-500 p-2 rounded-xl shadow-md shadow-primary-200/50">
+                    <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary-800 leading-tight flex items-center gap-1">
+                        Bagi Assy Terpadu Pokonamah JosJis Boloo<i data-lucide="stars" class="w-4 h-4 text-primary-400"></i>
+                    </h1>
+                    <p class="text-[9px] text-primary-600 font-extrabold uppercase tracking-widest">Card Grid Edition</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-white/60 backdrop-blur-md p-1.5 rounded-full border border-white shadow-sm">
+                    <button onclick="setTheme('pink')" class="w-5 h-5 rounded-full bg-pink-400 hover:scale-110 shadow-sm border border-white" title="Pink"></button>
+                    <button onclick="setTheme('purple')" class="w-5 h-5 rounded-full bg-purple-400 hover:scale-110 shadow-sm border border-white" title="Purple"></button>
+                    <button onclick="setTheme('rose')" class="w-5 h-5 rounded-full bg-rose-400 hover:scale-110 shadow-sm border border-white" title="Rose"></button>
+                    <div class="w-px h-4 bg-primary-200 mx-1"></div>
+                    <label class="relative cursor-pointer hover:scale-110 flex items-center justify-center w-5 h-5 rounded-full overflow-hidden shadow-sm border border-white bg-gradient-to-tr from-yellow-300 via-pink-400 to-indigo-400">
+                        <input type="color" id="customColorPicker" class="absolute opacity-0" onchange="setCustomTheme(this.value)">
+                    </label>
+                </div>
+                <nav class="flex space-x-1 bg-white/60 p-1 rounded-xl border border-white shadow-sm">
+                    <button onclick="switchTab('tab-upload')" id="btn-tab-upload" class="tab-btn active bg-white text-primary-600 shadow border border-white font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Setup Data
+                    </button>
+                    <button onclick="switchTab('tab-history')" id="btn-tab-history" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i> History OS
+                    </button>
+                    <button onclick="switchTab('tab-workspace')" id="btn-tab-workspace" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Workspace
+                    </button>
+                    <button onclick="switchTab('tab-saved')" id="btn-tab-saved" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i> Hasil Saved
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN: TRUE FULLSCREEN WIDTH -->
+    <main class="h-dynamic-main w-full px-2 sm:px-6 relative flex flex-col pb-4 pt-4">
+
+        <!-- TAB 1: SETUP -->
+        <div id="tab-upload" class="tab-content block animate-fade-in flex flex-col w-full h-full pb-10">
+            <div class="glass-panel p-8 rounded-[2rem] shadow-lg border border-white w-full max-w-5xl mx-auto mt-4">
+                <div class="flex items-start justify-between gap-4 mb-8">
+                    <div>
+                        <h2 class="text-2xl font-black text-primary-800 mb-1 flex items-center gap-2">
+                            <i data-lucide="file-spreadsheet" class="w-6 h-6 text-primary-500"></i> Data Ingestion
+                        </h2>
+                        <p class="text-slate-500 text-xs font-semibold">Tarik data Control OS dan unggah Work In Progress (WIP) hari ini.</p>
+                    </div>
+                    <button type="button" id="btnRestartApp" onclick="restartApp()" class="text-[10px] font-bold text-slate-400/70 hover:text-rose-500 hover:bg-rose-50/70 border border-transparent hover:border-rose-100 px-2.5 py-1.5 rounded-xl transition-all opacity-50 hover:opacity-100 flex items-center gap-1 cursor-pointer shrink-0" title="Hapus semua data sync, upload WIP, dan Hasil Saved">
+                        <i data-lucide="rotate-ccw" class="w-3 h-3"></i> Restart App
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <!-- 1. OS REG (Google Sheets Sync) -->
+                    <div id="cardSyncReg" role="button" tabindex="0" class="relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 hover:border-primary-300 transition-all text-center shadow-sm group cursor-pointer select-none">
+                        <button type="button" id="btnSyncReg" aria-label="Refresh OS REG/SMC" class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform hover:shadow-lg cursor-pointer relative z-20">
+                            <span id="iconRefreshOS" class="inline-flex items-center justify-center">
+                                <i data-lucide="refresh-cw" class="w-6 h-6 text-primary-500"></i>
+                            </span>
+                        </button>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">1. OS (REG/SMC)</h3>
+                        <div id="dbStatus" class="text-[10px] font-extrabold text-primary-500 bg-white border border-primary-100 inline-block px-3 py-1.5 rounded-xl shadow-sm group-hover:border-primary-300 transition-colors">Klik untuk Sync Sheets</div>
+                        <div id="dbProgressWrap" class="hidden mt-3 text-left bg-white/85 p-2.5 rounded-2xl border border-primary-100 shadow-inner">
+                            <div class="flex justify-between items-center text-[9px] font-black text-primary-600 mb-1">
+                                <span id="dbProgressLabel">Menghubungkan...</span>
+                                <span id="dbProgressPercent">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-primary-100/80 rounded-full overflow-hidden">
+                                <div id="dbProgressBar" class="h-full bg-gradient-to-r from-primary-400 via-primary-500 to-primary-600 rounded-full transition-all duration-150 progress-bar-active" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between items-center text-[8px] font-bold text-slate-400 mt-1">
+                                <span id="dbProgressElapsed">Berjalan: 0.0 dtk</span>
+                                <span id="dbProgressEta">Sisa: --</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2. OS SMV (Google Sheets Sync) -->
+                    <div id="cardSyncSmv" role="button" tabindex="0" class="relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 hover:border-purple-300 transition-all text-center shadow-sm group cursor-pointer select-none">
+                        <button type="button" id="btnSyncSmv" aria-label="Refresh OS SMV" class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform hover:shadow-lg cursor-pointer relative z-20">
+                            <span id="iconRefreshSmvOS" class="inline-flex items-center justify-center">
+                                <i data-lucide="refresh-cw" class="w-6 h-6 text-purple-500"></i>
+                            </span>
+                        </button>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">2. OS (SMV)</h3>
+                        <div id="dbSmvStatus" class="text-[10px] font-extrabold text-purple-600 bg-white border border-purple-100 inline-block px-3 py-1.5 rounded-xl shadow-sm group-hover:border-purple-300 transition-colors">Klik untuk Sync Sheets</div>
+                        <div id="dbSmvProgressWrap" class="hidden mt-3 text-left bg-white/85 p-2.5 rounded-2xl border border-purple-100 shadow-inner">
+                            <div class="flex justify-between items-center text-[9px] font-black text-purple-600 mb-1">
+                                <span id="dbSmvProgressLabel">Menghubungkan...</span>
+                                <span id="dbSmvProgressPercent">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-purple-100/80 rounded-full overflow-hidden">
+                                <div id="dbSmvProgressBar" class="h-full bg-gradient-to-r from-purple-400 via-purple-500 to-purple-600 rounded-full transition-all duration-150 progress-bar-active" style="width: 0%"></div>
+                            </div>
+                            <div class="flex justify-between items-center text-[8px] font-bold text-slate-400 mt-1">
+                                <span id="dbSmvProgressElapsed">Berjalan: 0.0 dtk</span>
+                                <span id="dbSmvProgressEta">Sisa: --</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 3. DATA WIP (Upload File Manual & Drag-Drop) -->
+                    <label id="wipDropZone" for="wipFile" class="block relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 hover:border-emerald-300 transition-all text-center cursor-pointer shadow-sm group select-none">
+                        <input type="file" id="wipFile" accept=".xlsx,.xls,.xlsm,.xlsb,.csv,.tsv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv" class="sr-only" />
+                        <div class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform">
+                            <i data-lucide="file-spreadsheet" class="w-6 h-6 text-emerald-500"></i>
+                        </div>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">3. Data WIP</h3>
+                        <div id="wipStatus" class="text-[10px] font-extrabold text-slate-500 bg-white border border-slate-200 inline-block px-3 py-1.5 rounded-xl shadow-sm group-hover:border-emerald-300 group-hover:text-emerald-600 transition-colors">Pilih / Drop File WIP (.xlsx / .csv)</div>
+                    </label>
+                </div>
+
+                <div class="bg-primary-50/40 border border-primary-100/50 rounded-3xl p-5 shadow-inner transition-colors duration-300 mb-6">
+                    <h3 class="font-extrabold text-primary-700 text-[11px] mb-4 flex items-center gap-2 uppercase tracking-widest">
+                        <i data-lucide="filter" class="w-4 h-4"></i> Parameter Filter Stratifikasi
+                    </h3>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-primary-400 uppercase mb-2 tracking-wide ml-1">
+                                Prefix (Awal WP) <span class="text-[9px] text-slate-400 font-bold normal-case">(Enter ↵ ke Suffix)</span>
+                            </label>
+                            <input type="text" id="paramWPAwal" placeholder="Kosong = Semua" maxlength="2" class="w-full bg-white/70 border-2 border-white rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-primary-300 shadow-sm text-slate-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-primary-400 uppercase mb-2 tracking-wide ml-1">
+                                Suffix (Akhir WP) <span class="text-[9px] text-slate-400 font-bold normal-case">(Enter ↵ Jalankan Parser)</span>
+                            </label>
+                            <input type="text" id="paramWPAkhir" placeholder="Kosong = Semua" maxlength="2" class="w-full bg-white/70 border-2 border-white rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-primary-300 shadow-sm text-slate-700">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="processBtn" class="w-full bg-gradient-to-r from-primary-400 to-primary-600 text-white font-extrabold py-4 px-6 rounded-3xl shadow-xl hover:-translate-y-1 transition-transform text-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="wand-2" class="w-5 h-5"></i> Jalankan Parser & Buka Workspace
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 2: HISTORY OS -->
+        <div id="tab-history" class="tab-content hidden animate-fade-in flex-1 min-h-0 flex flex-col glass-panel rounded-[2rem] overflow-hidden shadow-lg border border-white">
+            <div class="px-6 py-4 border-b border-white/50 flex justify-between items-center bg-white/40">
+                <h3 class="font-black text-primary-800 text-sm flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Log History (Control OS)
+                </h3>
+                <div class="flex gap-2">
+                    <span id="historySmvCount" class="text-[10px] font-extrabold bg-white border border-purple-100 text-purple-600 py-1.5 px-3 rounded-full shadow-sm flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> 0 SMV</span>
+                    <span id="historyCount" class="text-[10px] font-extrabold bg-white border border-primary-100 text-primary-600 py-1.5 px-3 rounded-full shadow-sm flex items-center gap-1"><i data-lucide="database" class="w-3 h-3"></i> 0 REG/SMC</span>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto custom-scrollbar relative w-full bg-white/20">
+                <table class="min-w-full divide-y divide-white/50 text-left whitespace-nowrap">
+                    <thead class="bg-white/80 backdrop-blur-md sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[120px]">
+                                <div class="mb-1 text-[9px]">Periode</div>
+                                <input type="text" data-key="Periode" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[100px]">
+                                <div class="mb-1 text-[9px]">Src</div>
+                                <input type="text" data-key="Src" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[180px]">
+                                <div class="mb-1 text-[9px]">Customer</div>
+                                <input type="text" data-key="Customer" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[180px]">
+                                <div class="mb-1 text-[9px]">Assy</div>
+                                <input type="text" data-key="Assy" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest text-center w-[100px]">
+                                <div class="mb-1 text-[9px]">Shift</div>
+                                <input type="text" data-key="Shift" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700 text-center" placeholder="A/B">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest">
+                                <div class="mb-1 text-[9px]">WP</div>
+                                <input type="text" data-key="WP" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="bg-white/40 divide-y divide-white text-[11px] text-slate-600 font-semibold"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 3: WORKSPACE -->
+        <div id="tab-workspace" class="tab-content hidden animate-fade-in w-full h-full flex flex-col min-h-0">
+
+            <!-- HEADER WORKSPACE WITH UNDO/REDO -->
+            <div class="glass-panel rounded-3xl shadow-sm border border-white mb-4 shrink-0 transition-all duration-300">
+                <div class="px-5 py-3 flex justify-between items-center bg-white/40 rounded-3xl">
+                    <div class="flex items-center gap-4">
+                        <h3 class="font-black text-primary-800 text-xs uppercase tracking-widest flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-primary-500"></i> Filter Workspace
+                        </h3>
+                        <div class="hidden md:flex gap-1.5" id="workspaceFilterContainer"></div>
+
+                        <!-- Undo / Redo Buttons -->
+                        <div class="flex items-center gap-1 border-l border-white/60 pl-3 ml-1">
+                            <button id="btn-undo" onclick="undoAction()" class="p-1.5 rounded-lg transition-all shadow-sm bg-white/60 text-slate-500 hover:text-primary-600 hover:bg-white cursor-pointer" title="Undo"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+                            <button id="btn-redo" onclick="redoAction()" class="p-1.5 rounded-lg transition-all shadow-sm bg-white/60 text-slate-500 hover:text-primary-600 hover:bg-white cursor-pointer" title="Redo"><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="exportAllCategories()" class="bg-primary-500 hover:bg-primary-600 text-white border border-primary-600 px-3.5 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1.5 shadow-md transition-colors cursor-pointer"><i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Workspace Columns -->
+            <div class="flex-1 flex gap-2 min-h-0 overflow-hidden">
+
+                <!-- Main Pool -->
+                <div id="mainPoolContainer" class="shrink-0 glass-panel rounded-3xl flex flex-col shadow-lg border border-white h-full relative z-10 transition-all duration-300 overflow-hidden" style="width: 560px;">
+                    <div id="mainPoolInner" class="w-full min-w-0 flex flex-col h-full">
+                        <div id="mainPoolHeader" class="bg-white/80 px-3 py-3 border-b border-primary-100 rounded-t-3xl shrink-0 flex justify-between items-center gap-2">
+                            <div class="flex items-center gap-1.5 min-w-0">
+                                <button type="button" id="btnToggleMainPool" onclick="event.stopPropagation(); toggleMainPool();" class="text-primary-500 hover:text-primary-600 hover:bg-primary-50 p-1.5 rounded-lg transition-colors shadow-sm border border-transparent hover:border-primary-100 shrink-0 cursor-pointer" title="Sembunyikan/Tampilkan Main Pool">
+                                    <span id="mainPoolToggleIconWrap" class="inline-flex items-center justify-center">
+                                        <i data-lucide="panel-left-close" class="w-5 h-5"></i>
+                                    </span>
+                                </button>
+                                <div id="mainPoolHeaderTitles" class="min-w-0 truncate">
+                                    <h3 class="font-black text-primary-800 text-sm flex items-center gap-1.5 ml-1 truncate"><i data-lucide="layers" class="w-4 h-4 text-primary-500 shrink-0"></i> Main Pool</h3>
+                                    <p class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-0.5 ml-1 truncate">Belum Alokasi <span class="text-primary-500 ml-1 bg-primary-50 px-1 py-0.5 rounded border border-primary-100">(Pilih -> F1/F2)</span></p>
+                                </div>
+                            </div>
+                            <div id="mainPoolHeaderBadges" class="text-right flex flex-col items-end pr-1 shrink-0">
+                                <div class="flex gap-1">
+                                    <div class="text-[10px] font-extrabold bg-primary-50 text-primary-700 px-2 py-0.5 rounded border border-primary-100 shadow-sm"><span id="main-pool-count">0</span> Item</div>
+                                    <div class="text-[10px] font-extrabold bg-primary-50 text-primary-700 px-2 py-0.5 rounded border border-primary-100 shadow-sm"><span id="main-pool-cct">0</span> CCT</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tampilan vertikal saat Main Pool disembunyikan -->
+                        <div id="mainPoolCollapsedBar" onclick="toggleMainPool()" class="hidden flex-1 flex flex-col items-center justify-center gap-4 py-4 cursor-pointer hover:bg-white/50 transition-colors select-none" title="Klik untuk menampilkan Main Pool">
+                            <span id="main-pool-collapsed-count" class="text-[10px] font-black bg-primary-500 text-white px-2 py-0.5 rounded-full shadow-sm">0</span>
+                            <span class="vertical-pool-text text-[11px] font-black uppercase tracking-[0.22em] text-primary-700">Main Pool</span>
+                        </div>
+
+                        <div id="mainPoolContent" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <div class="flex-1 overflow-auto custom-scrollbar bg-white/30 p-2">
+                                <table class="w-full text-left">
+                                    <thead class="sticky top-0 z-20 bg-white/95 backdrop-blur-md shadow-sm rounded-lg text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                                        <tr>
+                                            <th class="p-2 align-top rounded-tl-lg">
+                                                <div class="mb-1 text-[9px]">Cust</div>
+                                                <input type="text" id="filter-mp-cust" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top">
+                                                <div class="mb-1 text-[9px]">Assy</div>
+                                                <input type="text" id="filter-mp-assy" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top w-[70px]">
+                                                <div class="mb-1 text-[9px]">WP</div>
+                                                <input type="text" id="filter-mp-wp" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[45px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('CCT')">
+                                                    CCT <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[55px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('Qty')">
+                                                    Qty <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[65px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('Qty CCT')">
+                                                    T.CCT <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-center w-[55px] rounded-tr-lg"><div class="mt-4">Aksi</div></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="main-pool-tbody" class="divide-y divide-white/60 text-[10px] text-slate-700 font-semibold"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Handle untuk atur lebar Main Pool -->
+                <div id="mainPoolResizer" class="main-pool-resizer" title="Geser untuk mengatur lebar Main Pool (Klik 2x untuk reset)">
+                    <div class="main-pool-resizer-bar"></div>
+                </div>
+
+                <!-- Assigned Shift Groups Area -->
+                <div class="flex-1 overflow-y-auto overflow-x-auto custom-scrollbar pb-2 h-full">
+                    <div id="groups-grid" class="flex flex-col gap-6 min-w-max h-full">
+                        <!-- Group Cards Injected by JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 4: SAVED RESULTS -->
+        <div id="tab-saved" class="tab-content hidden animate-fade-in w-full h-full flex flex-col min-h-0 bg-slate-50/50">
+            <div class="glass-panel rounded-3xl shadow-sm border border-white mb-6 shrink-0 px-6 py-4 flex justify-between items-center bg-white/40">
+                <div class="flex items-center gap-6">
+                    <h3 class="font-black text-primary-800 text-sm uppercase tracking-widest flex items-center gap-2">
+                        <i data-lucide="archive" class="w-5 h-5 text-primary-500"></i> Riwayat Hasil
+                    </h3>
+
+                    <!-- Global Search & Filters -->
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+                        <input type="text" id="global-saved-search" oninput="updateSavedGlobalSearch(this)" placeholder="Cari Global Assy..." class="pl-9 pr-4 py-1.5 bg-white/80 border border-slate-200 rounded-full text-[10px] font-bold focus:border-primary-400 shadow-sm w-48 transition-all focus:w-64 focus:bg-white outline-none">
+                    </div>
+
+                    <div class="flex gap-1.5" id="savedSubTabs">
+                        <button onclick="setSavedFilter('ALL')" class="saved-filter-btn active bg-slate-700 text-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">Semua</button>
+                        <button onclick="setSavedFilter('SMV')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMV (Gabungan)</button>
+                        <button onclick="setSavedFilter('REG (Line 1)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">REG (Line 1)</button>
+                        <button onclick="setSavedFilter('REG (Line 2)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">REG (Line 2)</button>
+                        <button onclick="setSavedFilter('SMC (Line 1)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMC (Line 1)</button>
+                        <button onclick="setSavedFilter('SMC (Line 2)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMC (Line 2)</button>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <div class="text-[10px] text-slate-500 font-bold bg-white/60 px-4 py-2 rounded-xl border border-white shadow-sm flex gap-3">
+                        <div>Total Assy: <span id="saved-total-count" class="text-primary-600 font-black text-[11px]">0</span></div>
+                        <div>Total CCT: <span id="saved-total-cct" class="text-primary-600 font-black text-[11px]">0</span></div>
+                    </div>
+                    <button onclick="exportAllCategories()" class="bg-primary-500 hover:bg-primary-600 text-white border border-primary-600 px-3.5 py-2 rounded-xl text-[10px] font-black flex items-center gap-1.5 shadow-md transition-colors cursor-pointer"><i data-lucide="download" class="w-3.5 h-3.5"></i> Export Excel</button>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-10" id="saved-results-container">
+                <!-- Tabel akan diisi secara dinamis -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Konfigurasi Google Sheets & Script Utama Terpisah -->
+    <script src="./config.js?v=9"></script>
+    <script src="./app.js?v=11"></script>
+</body>
+</html>

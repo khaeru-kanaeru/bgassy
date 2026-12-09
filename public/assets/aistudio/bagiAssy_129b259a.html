@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pembagi Assy</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Nunito', 'sans-serif'] },
+                    colors: {
+                        primary: {
+                            50: 'var(--color-primary-50)', 100: 'var(--color-primary-100)',
+                            200: 'var(--color-primary-200)', 300: 'var(--color-primary-300)',
+                            400: 'var(--color-primary-400)', 500: 'var(--color-primary-500)',
+                            600: 'var(--color-primary-600)', 700: 'var(--color-primary-700)',
+                            800: 'var(--color-primary-800)', 900: 'var(--color-primary-900)'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* TEMA PINK PASTEL */
+        :root[data-theme="pink"] {
+            --color-primary-50: #fdf2f8; --color-primary-100: #fce7f3; --color-primary-200: #fbcfe8;
+            --color-primary-300: #f9a8d4; --color-primary-400: #f472b6; --color-primary-500: #ec4899;
+            --color-primary-600: #db2777; --color-primary-700: #be185d; --color-primary-800: #9d174d; --color-primary-900: #831843;
+        }
+        /* TEMA PURPLE LAVENDER */
+        :root[data-theme="purple"] {
+            --color-primary-50: #faf5ff; --color-primary-100: #f3e8ff; --color-primary-200: #e9d5ff;
+            --color-primary-300: #d8b4fe; --color-primary-400: #c084fc; --color-primary-500: #a855f7;
+            --color-primary-600: #9333ea; --color-primary-700: #7e22ce; --color-primary-800: #6b21a8; --color-primary-900: #581c87;
+        }
+        /* TEMA ROSE */
+        :root[data-theme="rose"] {
+            --color-primary-50: #fff1f2; --color-primary-100: #ffe4e6; --color-primary-200: #fecdd3;
+            --color-primary-300: #fda4af; --color-primary-400: #fb7185; --color-primary-500: #f43f5e;
+            --color-primary-600: #e11d48; --color-primary-700: #be123c; --color-primary-800: #9f1239; --color-primary-900: #881337;
+        }
+
+        body { 
+            background: linear-gradient(135deg, var(--color-primary-100) 0%, var(--color-primary-50) 40%, #ffffff 100%); 
+            color: #475569; overflow: hidden; height: 100vh; display: flex; flex-direction: column; 
+        }
+        
+        ::-webkit-scrollbar { height: 6px; width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--color-primary-200); border-radius: 10px; } 
+        ::-webkit-scrollbar-thumb:hover { background: var(--color-primary-400); } 
+        
+        .h-dynamic-main { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+        .tab-content.hidden { display: none !important; }
+        .tab-content { display: flex; flex-direction: column; flex: 1; min-h: 0; }
+        
+        .animate-fade-in { animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(var(--color-primary-500), 0.1);
+        }
+        
+        .row-locked { background-color: #d1fae5 !important; }
+        .row-moved { background-color: #fef9c3 !important; }
+
+        input, button { outline: none !important; transition: all 0.2s ease; }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- Tooltips & Context Menu -->
+    <div id="historyTooltip" class="hidden fixed z-[100] glass-panel rounded-2xl p-4 w-72 pointer-events-none transition-all duration-300 opacity-0 transform scale-95 shadow-2xl"></div>
+    <div id="remarkTooltip" class="hidden fixed z-[100] bg-white/95 backdrop-blur-md border border-primary-200 rounded-xl p-3 w-52 pointer-events-none transition-all duration-300 opacity-0 transform scale-95 text-[11px] shadow-xl"></div>
+
+    <div id="categoryContextMenu" class="hidden fixed glass-panel rounded-2xl py-2 z-[150] w-52 text-sm animate-fade-in shadow-xl">
+        <div class="px-4 py-2 text-[10px] font-extrabold text-primary-400 uppercase tracking-widest mb-1 flex items-center gap-2 border-b border-white/50 pb-1">
+            <i data-lucide="tag" class="w-3 h-3"></i> Pindah Kategori
+        </div>
+        <button onclick="changeAssyCategory('SMV (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMV (Line 1)</button>
+        <button onclick="changeAssyCategory('SMV (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMV (Line 2)</button>
+        <button onclick="changeAssyCategory('REG (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">REG (Line 1)</button>
+        <button onclick="changeAssyCategory('REG (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">REG (Line 2)</button>
+        <button onclick="changeAssyCategory('SMC (Line 1)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMC (Line 1)</button>
+        <button onclick="changeAssyCategory('SMC (Line 2)')" class="w-full text-left px-5 py-2 hover:bg-primary-50 hover:text-primary-600 text-slate-600 font-bold text-xs">SMC (Line 2)</button>
+    </div>
+
+    <div id="teamSelectorMenu" class="hidden fixed bg-white/95 backdrop-blur-md rounded-2xl py-2 z-[200] w-48 text-sm animate-fade-in shadow-2xl border border-primary-200">
+        <div class="px-4 py-2 text-[10px] font-extrabold text-primary-400 uppercase tracking-widest mb-1 flex items-center gap-2 border-b border-primary-50">
+            <i data-lucide="sun-moon" class="w-3 h-3"></i> Pilih Shift
+        </div>
+        <div id="teamSelectorOptions" class="max-h-48 overflow-y-auto custom-scrollbar"></div>
+    </div>
+
+    <!-- HEADER: TRUE FULLSCREEN WIDTH -->
+    <header class="bg-primary-50/70 backdrop-blur-xl border-b border-primary-100/60 shrink-0 h-16 z-40 shadow-sm sticky top-0 transition-colors duration-300">
+        <div class="w-full px-4 sm:px-6 h-full flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-br from-primary-300 to-primary-500 p-2 rounded-xl shadow-md shadow-primary-200/50">
+                    <i data-lucide="layout-grid" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl font-black text-primary-800 leading-tight flex items-center gap-1">
+                        Bagi Assy Terpadu Pokonamah JosJis Boloo<i data-lucide="stars" class="w-4 h-4 text-primary-400"></i>
+                    </h1>
+                    <p class="text-[9px] text-primary-600 font-extrabold uppercase tracking-widest">Card Grid Edition</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-white/60 backdrop-blur-md p-1.5 rounded-full border border-white shadow-sm">
+                    <button onclick="setTheme('pink')" class="w-5 h-5 rounded-full bg-pink-400 hover:scale-110 shadow-sm border border-white" title="Pink"></button>
+                    <button onclick="setTheme('purple')" class="w-5 h-5 rounded-full bg-purple-400 hover:scale-110 shadow-sm border border-white" title="Purple"></button>
+                    <button onclick="setTheme('rose')" class="w-5 h-5 rounded-full bg-rose-400 hover:scale-110 shadow-sm border border-white" title="Rose"></button>
+                    <div class="w-px h-4 bg-primary-200 mx-1"></div>
+                    <label class="relative cursor-pointer hover:scale-110 flex items-center justify-center w-5 h-5 rounded-full overflow-hidden shadow-sm border border-white bg-gradient-to-tr from-yellow-300 via-pink-400 to-indigo-400">
+                        <input type="color" id="customColorPicker" class="absolute opacity-0" onchange="setCustomTheme(this.value)">
+                    </label>
+                </div>
+                <nav class="flex space-x-1 bg-white/60 p-1 rounded-xl border border-white shadow-sm">
+                    <button onclick="switchTab('tab-upload')" id="btn-tab-upload" class="tab-btn active bg-white text-primary-600 shadow border border-white font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i> Setup Data
+                    </button>
+                    <button onclick="switchTab('tab-history')" id="btn-tab-history" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="history" class="w-3.5 h-3.5"></i> History OS
+                    </button>
+                    <button onclick="switchTab('tab-workspace')" id="btn-tab-workspace" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="monitor" class="w-3.5 h-3.5"></i> Workspace
+                    </button>
+                    <button onclick="switchTab('tab-saved')" id="btn-tab-saved" class="tab-btn text-slate-500 hover:text-primary-600 font-bold rounded-lg py-1.5 px-3 text-[11px] flex items-center gap-1.5">
+                        <i data-lucide="archive" class="w-3.5 h-3.5"></i> Hasil Saved
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN: TRUE FULLSCREEN WIDTH -->
+    <main class="h-dynamic-main w-full px-2 sm:px-6 relative flex flex-col pb-4 pt-4">
+        
+        <!-- TAB 1: SETUP -->
+        <div id="tab-upload" class="tab-content block animate-fade-in flex flex-col w-full h-full pb-10">
+            <div class="glass-panel p-8 rounded-[2rem] shadow-lg border border-white w-full max-w-5xl mx-auto mt-4">
+                <h2 class="text-2xl font-black text-primary-800 mb-1 flex items-center gap-2"><i data-lucide="file-spreadsheet" class="w-6 h-6 text-primary-500"></i> Data Ingestion</h2>
+                <p class="text-slate-500 text-xs mb-8 font-semibold">Tarik data Control OS dan unggah Work In Progress (WIP) hari ini.</p>
+                
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+                    <!-- 1. OS REG (Google Sheets Sync) -->
+                    <div class="relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 transition-all text-center shadow-sm group">
+                        <button type="button" onclick="fetchControlOS()" class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform hover:shadow-lg cursor-pointer relative z-20">
+                            <i id="iconRefreshOS" data-lucide="refresh-cw" class="w-6 h-6 text-primary-500"></i>
+                        </button>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">1. OS (REG/SMC)</h3>
+                        <div id="dbStatus" class="text-[10px] font-extrabold text-primary-500 bg-white border border-primary-100 inline-block px-3 py-1.5 rounded-xl shadow-sm">Klik untuk Sync Sheets</div>
+                        <div id="dbProgressWrap" class="hidden mt-3 text-left bg-white/80 p-2.5 rounded-2xl border border-primary-100 shadow-inner">
+                            <div class="flex justify-between items-center text-[9px] font-black text-primary-600 mb-1">
+                                <span id="dbProgressLabel">Menghubungkan...</span>
+                                <span id="dbProgressPercent">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-primary-100/80 rounded-full overflow-hidden">
+                                <div id="dbProgressBar" class="h-full bg-gradient-to-r from-primary-400 to-primary-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div id="dbProgressEta" class="text-[8px] font-bold text-slate-400 mt-1 text-right">Estimasi: ~13 dtk</div>
+                        </div>
+                    </div>
+
+                    <!-- 2. OS SMV (Google Sheets Sync) -->
+                    <div class="relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 transition-all text-center shadow-sm group">
+                        <button type="button" onclick="fetchSmvControlOS()" class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform hover:shadow-lg cursor-pointer relative z-20">
+                            <i id="iconRefreshSmvOS" data-lucide="refresh-cw" class="w-6 h-6 text-purple-500"></i>
+                        </button>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">2. OS (SMV)</h3>
+                        <div id="dbSmvStatus" class="text-[10px] font-extrabold text-purple-600 bg-white border border-purple-100 inline-block px-3 py-1.5 rounded-xl shadow-sm">Klik untuk Sync Sheets</div>
+                        <div id="dbSmvProgressWrap" class="hidden mt-3 text-left bg-white/80 p-2.5 rounded-2xl border border-purple-100 shadow-inner">
+                            <div class="flex justify-between items-center text-[9px] font-black text-purple-600 mb-1">
+                                <span id="dbSmvProgressLabel">Menghubungkan...</span>
+                                <span id="dbSmvProgressPercent">0%</span>
+                            </div>
+                            <div class="w-full h-2 bg-purple-100/80 rounded-full overflow-hidden">
+                                <div id="dbSmvProgressBar" class="h-full bg-gradient-to-r from-purple-400 to-purple-600 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <div id="dbSmvProgressEta" class="text-[8px] font-bold text-slate-400 mt-1 text-right">Estimasi: ~6 dtk</div>
+                        </div>
+                    </div>
+
+                    <!-- 3. DATA WIP (Upload File Manual) -->
+                    <div class="relative border-2 border-dashed border-primary-200/60 rounded-3xl p-6 bg-white/40 hover:bg-white/80 transition-all text-center cursor-pointer shadow-sm group">
+                        <input type="file" id="wipFile" accept=".xlsx, .xls, .csv" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10" />
+                        <div class="w-14 h-14 bg-gradient-to-br from-white to-primary-50 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-white group-hover:-translate-y-1 transition-transform">
+                            <i data-lucide="file-spreadsheet" class="w-6 h-6 text-emerald-500"></i>
+                        </div>
+                        <h3 class="font-extrabold text-slate-700 text-xs mb-2">3. Data WIP</h3>
+                        <div id="wipStatus" class="text-[10px] font-extrabold text-slate-400 bg-white border border-slate-200 inline-block px-3 py-1.5 rounded-xl shadow-sm">Pilih File WIP</div>
+                    </div>
+                </div>
+
+                <div class="bg-primary-50/40 border border-primary-100/50 rounded-3xl p-5 shadow-inner transition-colors duration-300 mb-6">
+                    <h3 class="font-extrabold text-primary-700 text-[11px] mb-4 flex items-center gap-2 uppercase tracking-widest">
+                        <i data-lucide="filter" class="w-4 h-4"></i> Parameter Filter Stratifikasi
+                    </h3>
+                    <div class="grid grid-cols-2 gap-6">
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-primary-400 uppercase mb-2 tracking-wide ml-1">Prefix (Awal WP) <span class="text-[9px] text-slate-400 font-bold normal-case">(Enter ↵ ke Suffix)</span></label>
+                            <input type="text" id="paramWPAwal" placeholder="Kosong = Semua" maxlength="2" onkeydown="if(event.key==='Enter'){event.preventDefault(); const el=document.getElementById('paramWPAkhir'); if(el){el.focus(); el.select();}}" class="w-full bg-white/70 border-2 border-white rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-primary-300 shadow-sm text-slate-700">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-extrabold text-primary-400 uppercase mb-2 tracking-wide ml-1">Suffix (Akhir WP) <span class="text-[9px] text-slate-400 font-bold normal-case">(Enter ↵ Jalankan Parser)</span></label>
+                            <input type="text" id="paramWPAkhir" placeholder="Kosong = Semua" maxlength="2" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('processBtn')?.click();}" class="w-full bg-white/70 border-2 border-white rounded-2xl px-4 py-2.5 text-sm font-bold focus:border-primary-300 shadow-sm text-slate-700">
+                        </div>
+                    </div>
+                </div>
+
+                <button id="processBtn" class="w-full bg-gradient-to-r from-primary-400 to-primary-600 text-white font-extrabold py-4 px-6 rounded-3xl shadow-xl hover:-translate-y-1 transition-transform text-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="wand-2" class="w-5 h-5"></i> Jalankan Parser & Buka Workspace
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 2: HISTORY OS -->
+        <div id="tab-history" class="tab-content hidden animate-fade-in flex-1 min-h-0 flex flex-col glass-panel rounded-[2rem] overflow-hidden shadow-lg border border-white">
+            <div class="px-6 py-4 border-b border-white/50 flex justify-between items-center bg-white/40">
+                <h3 class="font-black text-primary-800 text-sm flex items-center gap-2">
+                    <i data-lucide="book-open" class="w-4 h-4"></i> Log History (Control OS)
+                </h3>
+                <div class="flex gap-2">
+                    <span id="historySmvCount" class="text-[10px] font-extrabold bg-white border border-purple-100 text-purple-600 py-1.5 px-3 rounded-full shadow-sm flex items-center gap-1"><i data-lucide="zap" class="w-3 h-3"></i> 0 SMV</span>
+                    <span id="historyCount" class="text-[10px] font-extrabold bg-white border border-primary-100 text-primary-600 py-1.5 px-3 rounded-full shadow-sm flex items-center gap-1"><i data-lucide="database" class="w-3 h-3"></i> 0 REG/SMC</span>
+                </div>
+            </div>
+            <div class="flex-1 overflow-auto custom-scrollbar relative w-full bg-white/20">
+                <table class="min-w-full divide-y divide-white/50 text-left whitespace-nowrap">
+                    <thead class="bg-white/80 backdrop-blur-md sticky top-0 z-10 shadow-sm">
+                        <tr>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[120px]">
+                                <div class="mb-1 text-[9px]">Periode</div>
+                                <input type="text" data-key="Periode" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[100px]">
+                                <div class="mb-1 text-[9px]">Src</div>
+                                <input type="text" data-key="Src" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[180px]">
+                                <div class="mb-1 text-[9px]">Customer</div>
+                                <input type="text" data-key="Customer" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest w-[180px]">
+                                <div class="mb-1 text-[9px]">Assy</div>
+                                <input type="text" data-key="Assy" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest text-center w-[100px]">
+                                <div class="mb-1 text-[9px]">Shift</div>
+                                <input type="text" data-key="Shift" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700 text-center" placeholder="A/B">
+                            </th>
+                            <th class="px-5 py-2 align-top text-[10px] font-black text-primary-400 uppercase tracking-widest">
+                                <div class="mb-1 text-[9px]">WP</div>
+                                <input type="text" data-key="WP" oninput="updateHistoryFilter(this)" class="history-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-slate-700" placeholder="Cari...">
+                            </th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="bg-white/40 divide-y divide-white text-[11px] text-slate-600 font-semibold"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TAB 3: WORKSPACE -->
+        <div id="tab-workspace" class="tab-content hidden animate-fade-in w-full h-full flex flex-col min-h-0">
+            
+            <!-- HEADER WORKSPACE WITH UNDO/REDO -->
+            <div class="glass-panel rounded-3xl shadow-sm border border-white mb-4 shrink-0 transition-all duration-300">
+                <div class="px-5 py-3 flex justify-between items-center bg-white/40 rounded-3xl">
+                    <div class="flex items-center gap-4">
+                        <h3 class="font-black text-primary-800 text-xs uppercase tracking-widest flex items-center gap-2">
+                            <i data-lucide="pie-chart" class="w-4 h-4 text-primary-500"></i> Filter Workspace
+                        </h3>
+                        <div class="hidden md:flex gap-1.5" id="workspaceFilterContainer"></div>
+                        
+                        <!-- Undo / Redo Buttons -->
+                        <div class="flex items-center gap-1 border-l border-white/60 pl-3 ml-1">
+                            <button id="btn-undo" onclick="undoAction()" class="p-1.5 rounded-lg transition-all shadow-sm bg-white/60 text-slate-500 hover:text-primary-600 hover:bg-white cursor-pointer" title="Undo"><i data-lucide="undo-2" class="w-4 h-4"></i></button>
+                            <button id="btn-redo" onclick="redoAction()" class="p-1.5 rounded-lg transition-all shadow-sm bg-white/60 text-slate-500 hover:text-primary-600 hover:bg-white cursor-pointer" title="Redo"><i data-lucide="redo-2" class="w-4 h-4"></i></button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button onclick="savePendingState(true)" class="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1 shadow-sm transition-colors cursor-pointer"><i data-lucide="save" class="w-3 h-3"></i> Save Progress</button>
+                        <button onclick="exportAllCategories()" class="bg-white/80 hover:bg-white text-primary-700 border border-white px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1 shadow-sm transition-colors cursor-pointer"><i data-lucide="download" class="w-3 h-3"></i> Export</button>
+                        <button onclick="freezeHistory()" class="bg-primary-500 hover:bg-primary-600 text-white border border-primary-600 px-3 py-1.5 rounded-xl text-[10px] font-black flex items-center gap-1 shadow-md transition-colors cursor-pointer"><i data-lucide="snowflake" class="w-3 h-3"></i> Freeze</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Workspace Columns -->
+            <div class="flex-1 flex gap-4 min-h-0 overflow-hidden">
+                
+                <!-- Main Pool -->
+                <div id="mainPoolContainer" class="shrink-0 glass-panel rounded-3xl flex flex-col shadow-lg border border-white h-full relative z-10 transition-all duration-300 overflow-hidden w-[560px]">
+                    <div class="w-[560px] flex flex-col h-full">
+                        <div class="bg-white/80 px-3 py-3 border-b border-primary-100 rounded-t-3xl shrink-0 flex justify-between items-center">
+                            <div class="flex items-center gap-1.5">
+                                <button onclick="toggleMainPool()" class="text-primary-500 hover:text-primary-600 hover:bg-primary-50 p-1.5 rounded-lg transition-colors shadow-sm border border-transparent hover:border-primary-100" title="Sembunyikan/Tampilkan Pool">
+                                    <i id="mainPoolToggleIcon" data-lucide="panel-left-close" class="w-5 h-5"></i>
+                                </button>
+                                <div id="mainPoolHeaderTitles">
+                                    <h3 class="font-black text-primary-800 text-sm flex items-center gap-1.5 ml-1"><i data-lucide="layers" class="w-4 h-4 text-primary-500"></i> Main Pool</h3>
+                                    <p class="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-0.5 ml-1">Belum Alokasi <span class="text-primary-500 ml-1 bg-primary-50 px-1 py-0.5 rounded border border-primary-100">(Pilih -> F1/F2)</span></p>
+                                </div>
+                            </div>
+                            <div id="mainPoolHeaderBadges" class="text-right flex flex-col items-end pr-2">
+                                <div class="flex gap-1">
+                                    <div class="text-[10px] font-extrabold bg-primary-50 text-primary-700 px-2 py-0.5 rounded border border-primary-100 shadow-sm"><span id="main-pool-count">0</span> Item</div>
+                                    <div class="text-[10px] font-extrabold bg-primary-50 text-primary-700 px-2 py-0.5 rounded border border-primary-100 shadow-sm"><span id="main-pool-cct">0</span> CCT</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="mainPoolContent" class="flex-1 flex flex-col min-h-0 overflow-hidden">
+                            <div class="flex-1 overflow-y-auto custom-scrollbar bg-white/30 p-2">
+                                <table class="w-full text-left">
+                                    <thead class="sticky top-0 z-20 bg-white/95 backdrop-blur-md shadow-sm rounded-lg text-[9px] font-black text-slate-500 uppercase tracking-widest">
+                                        <tr>
+                                            <th class="p-2 align-top rounded-tl-lg">
+                                                <div class="mb-1 text-[9px]">Cust</div>
+                                                <input type="text" id="filter-mp-cust" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top">
+                                                <div class="mb-1 text-[9px]">Assy</div>
+                                                <input type="text" id="filter-mp-assy" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top w-[70px]">
+                                                <div class="mb-1 text-[9px]">WP</div>
+                                                <input type="text" id="filter-mp-wp" oninput="updateMainPoolFilter()" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[45px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('CCT')">
+                                                    CCT <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[55px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('Qty')">
+                                                    Qty <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-right w-[65px]">
+                                                <div class="mb-1 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1 mt-4" onclick="toggleSort('Qty CCT')">
+                                                    T.CCT <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="p-2 align-top text-center w-[55px] rounded-tr-lg"><div class="mt-4">Aksi</div></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="main-pool-tbody" class="divide-y divide-white/60 text-[10px] text-slate-700 font-semibold"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assigned Shift Groups Area -->
+                <div class="flex-1 overflow-y-auto overflow-x-auto custom-scrollbar pb-2 h-full">
+                    <div id="groups-grid" class="flex flex-col gap-6 min-w-max h-full">
+                        <!-- Group Cards Injected by JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- TAB 4: SAVED RESULTS -->
+        <div id="tab-saved" class="tab-content hidden animate-fade-in w-full h-full flex flex-col min-h-0 bg-slate-50/50">
+            <div class="glass-panel rounded-3xl shadow-sm border border-white mb-6 shrink-0 px-6 py-4 flex justify-between items-center bg-white/40">
+                <div class="flex items-center gap-6">
+                    <h3 class="font-black text-primary-800 text-sm uppercase tracking-widest flex items-center gap-2">
+                        <i data-lucide="archive" class="w-5 h-5 text-primary-500"></i> Riwayat Hasil
+                    </h3>
+                    
+                    <!-- Global Search & Filters -->
+                    <div class="relative">
+                        <i data-lucide="search" class="absolute left-3 top-1/2 transform -translate-y-1/2 w-3.5 h-3.5 text-slate-400"></i>
+                        <input type="text" id="global-saved-search" oninput="updateSavedGlobalSearch(this)" placeholder="Cari Global Assy..." class="pl-9 pr-4 py-1.5 bg-white/80 border border-slate-200 rounded-full text-[10px] font-bold focus:border-primary-400 shadow-sm w-48 transition-all focus:w-64 focus:bg-white outline-none">
+                    </div>
+
+                    <div class="flex gap-1.5" id="savedSubTabs">
+                        <button onclick="setSavedFilter('ALL')" class="saved-filter-btn active bg-slate-700 text-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">Semua</button>
+                        <button onclick="setSavedFilter('SMV')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMV (Gabungan)</button>
+                        <button onclick="setSavedFilter('REG (Line 1)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">REG (Line 1)</button>
+                        <button onclick="setSavedFilter('REG (Line 2)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">REG (Line 2)</button>
+                        <button onclick="setSavedFilter('SMC (Line 1)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMC (Line 1)</button>
+                        <button onclick="setSavedFilter('SMC (Line 2)')" class="saved-filter-btn bg-white/60 text-slate-500 hover:bg-white hover:text-primary-600 border border-white px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">SMC (Line 2)</button>
+                    </div>
+                </div>
+                <div class="text-[10px] text-slate-500 font-bold bg-white/60 px-4 py-2 rounded-xl border border-white shadow-sm flex gap-3">
+                    <div>Total Assy: <span id="saved-total-count" class="text-primary-600 font-black text-[11px]">0</span></div>
+                    <div>Total CCT: <span id="saved-total-cct" class="text-primary-600 font-black text-[11px]">0</span></div>
+                </div>
+            </div>
+
+            <div class="flex-1 overflow-y-auto custom-scrollbar pr-2 pb-10" id="saved-results-container">
+                <!-- Tabel akan diisi secara dinamis -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- JAVASCRIPT GLOBAL -->
+    <script>
+        // Masukkan URL Deployment Google Apps Script Anda jika sudah di-deploy
+        let WEB_APP_URL_REG = "https://script.google.com/macros/s/AKfycbzpW_26n9XElcLDWgC19A5WETuR8Oz47bWRNhQyI7ypr90wwYJclGFT_eN8XK87ph4z/exec"; 
+        let WEB_APP_URL_SMV = "https://script.google.com/macros/s/AKfycbzNjsnaB_iRNK2NWKWe1eWNMiRC73kjD3VjDCoEx5teIQg_4jxf_oeSgacgVk3d_fUf/exec";
+
+        let dbDataRaw = [];     
+        let dbSmvDataRaw = [];  
+        let wipDataRaw = [];    
+        let processedResults = []; 
+        let categoryLocks = {}; 
+        
+        let historyStack = [];
+        let historyIndex = -1;
+
+        let currentWorkspaceFilter = 'ALL'; 
+        let currentSort = { col: null, dir: null };
+        let gridFilters = {}; 
+        let historyFilters = {}; 
+        let currentSavedFilter = 'ALL';
+        let savedGridFilters = {};
+        let globalSavedSearchStr = '';
+        let tooltipTimeout;
+        let contextMenuTargetId = null;
+        let isMainPoolExpanded = true;
+        let selectedRowId = null; 
+
+        const aiCategories = ['SMV (Line 1)', 'SMV (Line 2)', 'REG (Line 1)', 'REG (Line 2)', 'SMC (Line 1)', 'SMC (Line 2)'];
+        
+        const categoryColors = {
+            'SMV (Line 1)': { bg: 'bg-purple-50', border: 'border-purple-200', text: 'text-purple-700', badge: 'bg-purple-100 text-purple-600', dark: 'bg-purple-600' },
+            'SMV (Line 2)': { bg: 'bg-fuchsia-50', border: 'border-fuchsia-200', text: 'text-fuchsia-700', badge: 'bg-fuchsia-100 text-fuchsia-600', dark: 'bg-fuchsia-600' },
+            'REG (Line 1)': { bg: 'bg-blue-50', border: 'border-blue-200', text: 'text-blue-700', badge: 'bg-blue-100 text-blue-600', dark: 'bg-blue-600' },
+            'REG (Line 2)': { bg: 'bg-indigo-50', border: 'border-indigo-200', text: 'text-indigo-700', badge: 'bg-indigo-100 text-indigo-600', dark: 'bg-indigo-600' },
+            'SMC (Line 1)': { bg: 'bg-emerald-50', border: 'border-emerald-200', text: 'text-emerald-700', badge: 'bg-emerald-100 text-emerald-600', dark: 'bg-emerald-600' },
+            'SMC (Line 2)': { bg: 'bg-teal-50', border: 'border-teal-200', text: 'text-teal-700', badge: 'bg-teal-100 text-teal-600', dark: 'bg-teal-600' }
+        };
+
+        const dbName = 'ShiftBalancerDB';
+        const storeOS = 'controlOS';
+        const storeOS_SMV = 'controlOS_SMV';
+        const storePending = 'pendingWIP';
+
+        // DATABASE (IndexedDB)
+        function initDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(dbName, 2);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if(!db.objectStoreNames.contains(storeOS)) db.createObjectStore(storeOS);
+                    if(!db.objectStoreNames.contains(storeOS_SMV)) db.createObjectStore(storeOS_SMV);
+                    if(!db.objectStoreNames.contains(storePending)) db.createObjectStore(storePending);
+                };
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbPut(storeName, key, data) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).put(data, key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function idbGet(storeName, key) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const req = tx.objectStore(storeName).get(key);
+                req.onsuccess = () => resolve(req.result);
+                req.onerror = () => reject(req.error);
+            });
+        }
+
+        async function idbDelete(storeName, key) {
+            const db = await initDB();
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                tx.objectStore(storeName).delete(key);
+                tx.oncomplete = () => resolve();
+                tx.onerror = () => reject(tx.error);
+            });
+        }
+
+        async function savePendingState(manualAlert = false) {
+            if (processedResults.length > 0) {
+                const state = { timestamp: Date.now(), data: processedResults, locks: categoryLocks };
+                await idbPut(storePending, 'current_wip', state);
+                renderSavedTab(); 
+                if(manualAlert) Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Progress Disimpan!', text: 'Lihat Tab Hasil Saved.', showConfirmButton: false, timer: 3000, customClass: { popup: 'rounded-2xl border border-white bg-white/90 backdrop-blur-xl' }});
+            }
+        }
+
+        // UNDO REDO LOGIC
+        function pushHistory() {
+            if (historyIndex < historyStack.length - 1) {
+                historyStack = historyStack.slice(0, historyIndex + 1);
+            }
+            historyStack.push({
+                results: JSON.parse(JSON.stringify(processedResults)),
+                locks: JSON.parse(JSON.stringify(categoryLocks))
+            });
+            if (historyStack.length > 50) historyStack.shift();
+            else historyIndex++;
+            updateUndoRedoUI();
+        }
+
+        function undoAction() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                processedResults = JSON.parse(JSON.stringify(historyStack[historyIndex].results));
+                categoryLocks = JSON.parse(JSON.stringify(historyStack[historyIndex].locks));
+                savePendingState(false);
+                renderWorkspaceDOM();
+                updateUndoRedoUI();
+            }
+        }
+
+        function redoAction() {
+            if (historyIndex < historyStack.length - 1) {
+                historyIndex++;
+                processedResults = JSON.parse(JSON.stringify(historyStack[historyIndex].results));
+                categoryLocks = JSON.parse(JSON.stringify(historyStack[historyIndex].locks));
+                savePendingState(false);
+                renderWorkspaceDOM();
+                updateUndoRedoUI();
+            }
+        }
+
+        function updateUndoRedoUI() {
+            const btnUndo = document.getElementById('btn-undo');
+            const btnRedo = document.getElementById('btn-redo');
+            if (btnUndo) {
+                btnUndo.disabled = historyIndex <= 0;
+                btnUndo.className = historyIndex <= 0 ? 'text-slate-300 cursor-not-allowed p-1.5 rounded-lg bg-white/40' : 'text-slate-500 hover:text-primary-600 hover:bg-white p-1.5 rounded-lg transition-colors shadow-sm bg-white/60 cursor-pointer';
+            }
+            if (btnRedo) {
+                btnRedo.disabled = historyIndex >= historyStack.length - 1;
+                btnRedo.className = historyIndex >= historyStack.length - 1 ? 'text-slate-300 cursor-not-allowed p-1.5 rounded-lg bg-white/40' : 'text-slate-500 hover:text-primary-600 hover:bg-white p-1.5 rounded-lg transition-colors shadow-sm bg-white/60 cursor-pointer';
+            }
+        }
+
+        // SHORTCUT KEYS F1 / F2
+        document.addEventListener('keydown', function(e) {
+            if (selectedRowId !== null) {
+                if (e.key === 'F1') {
+                    e.preventDefault();
+                    assignTeamShortcut(selectedRowId, 'A');
+                } else if (e.key === 'F2') {
+                    e.preventDefault();
+                    assignTeamShortcut(selectedRowId, 'B');
+                }
+            }
+        });
+
+        function selectRow(id) {
+            if (selectedRowId === id) selectedRowId = null; 
+            else selectedRowId = id;
+            renderWorkspaceDOM();
+        }
+
+        function assignTeamShortcut(rowId, shiftName) {
+            const idx = processedResults.findIndex(r => r.id === rowId);
+            if(idx > -1) { 
+                const r = processedResults[idx];
+                if (r.OriginalShift === null) r.OriginalShift = shiftName; 
+                r.Shift = shiftName; 
+                r.MoveTimestamp = Date.now(); 
+                pushHistory();
+                savePendingState();
+                renderWorkspaceDOM(); 
+            }
+        }
+
+        // TEMA DAN TAMPILAN
+        function mixColors(r, g, b, factor, mixWithWhite) {
+            let tr = mixWithWhite ? 255 : 0; let tg = mixWithWhite ? 255 : 0; let tb = mixWithWhite ? 255 : 0;
+            return `#${Math.round(r + (tr - r) * factor).toString(16).padStart(2,'0')}${Math.round(g + (tg - g) * factor).toString(16).padStart(2,'0')}${Math.round(b + (tb - b) * factor).toString(16).padStart(2,'0')}`;
+        }
+        
+        function setCustomTheme(hex) {
+            const root = document.documentElement; root.removeAttribute('data-theme');
+            let r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+            root.style.setProperty('--color-primary-50', mixColors(r, g, b, 0.95, true)); root.style.setProperty('--color-primary-100', mixColors(r, g, b, 0.9, true));
+            root.style.setProperty('--color-primary-200', mixColors(r, g, b, 0.7, true)); root.style.setProperty('--color-primary-300', mixColors(r, g, b, 0.5, true));
+            root.style.setProperty('--color-primary-400', mixColors(r, g, b, 0.3, true)); root.style.setProperty('--color-primary-500', hex);
+            root.style.setProperty('--color-primary-600', mixColors(r, g, b, 0.15, false)); root.style.setProperty('--color-primary-700', mixColors(r, g, b, 0.3, false));
+            root.style.setProperty('--color-primary-800', mixColors(r, g, b, 0.5, false)); root.style.setProperty('--color-primary-900', mixColors(r, g, b, 0.7, false));
+            localStorage.setItem('app-theme', 'custom'); localStorage.setItem('app-theme-color', hex);
+        }
+
+        function setTheme(theme) {
+            const root = document.documentElement; root.setAttribute('data-theme', theme);
+            [50, 100, 200, 300, 400, 500, 600, 700, 800, 900].forEach(w => root.style.removeProperty(`--color-primary-${w}`));
+            localStorage.setItem('app-theme', theme);
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-white', 'text-primary-600', 'shadow', 'border', 'border-white');
+                btn.classList.add('text-slate-500', 'hover:text-primary-600');
+            });
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.add('hidden'));
+            document.getElementById(tabId).classList.remove('hidden');
+            const btn = document.getElementById(`btn-${tabId}`);
+            btn.classList.remove('text-slate-500', 'hover:text-primary-600');
+            btn.classList.add('active', 'bg-white', 'text-primary-600', 'shadow', 'border', 'border-white');
+            if(typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function showMsg(title, text, icon) {
+            Swal.fire({ title, text, icon, confirmButtonColor: 'var(--color-primary-500)', customClass:{ popup: 'rounded-3xl border border-white' } });
+        }
+
+        function applyNumericFilter(val, filterStr) {
+            const num = parseFloat(val) || 0;
+            const s = filterStr.trim();
+            if (s.startsWith('>=')) return num >= parseFloat(s.slice(2));
+            if (s.startsWith('<=')) return num <= parseFloat(s.slice(2));
+            if (s.startsWith('>')) return num > parseFloat(s.slice(1));
+            if (s.startsWith('<')) return num < parseFloat(s.slice(1));
+            if (s.startsWith('=')) return num === parseFloat(s.slice(1));
+            return String(num).includes(s);
+        }
+
+        function findKey(obj, possibleKeys) {
+            const keys = Object.keys(obj);
+            for (let pk of possibleKeys) {
+                let found = keys.find(k => k.trim().toLowerCase() === pk.trim().toLowerCase());
+                if (found) return found;
+            }
+            return null;
+        }
+
+        function readFileAsArrayBuffer(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = e => resolve(new Uint8Array(e.target.result));
+                reader.onerror = reject;
+                reader.readAsArrayBuffer(file);
+            });
+        }
+
+        function parseExcelDate(val) {
+            if (!val) return 0;
+            if (typeof val === 'number') return Math.round((val - 25569) * 86400 * 1000);
+            if (typeof val === 'string') {
+                let parsed = new Date(val).getTime();
+                if (!isNaN(parsed)) return parsed;
+                let parts = val.split(/[-/]/);
+                if (parts.length === 3) return new Date(`${parts[2]}-${parts[1]}-${parts[0]}`).getTime();
+            }
+            return 0;
+        }
+
+        const parseExcelToJSON = (workbook) => {
+            let allData = [];
+            workbook.SheetNames.forEach(sheetName => {
+                if (sheetName.trim().toLowerCase() === 'blank') return; // Lewati sheet blank
+                const worksheet = workbook.Sheets[sheetName];
+                const rawData = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+                if (rawData.length === 0) return;
+                let headerRowIdx = -1;
+                for (let i = 0; i < Math.min(30, rawData.length); i++) {
+                    const row = rawData[i];
+                    if (row && Array.isArray(row) && row.some(c => typeof c === 'string' && c.trim().toUpperCase() === 'ASSY')) { headerRowIdx = i; break; }
+                }
+                if (headerRowIdx !== -1) allData = allData.concat(XLSX.utils.sheet_to_json(worksheet, { range: headerRowIdx }));
+                else allData = allData.concat(XLSX.utils.sheet_to_json(worksheet));
+            });
+            return allData;
+        };
+
+        // GOOGLE SHEETS SYNC (REG & SMV) DENGAN PROGRESS BAR & ESTIMASI WAKTU
+        async function fetchWithProgress(url, estimatedSec, expectedBytes, uiIds) {
+            const wrap = document.getElementById(uiIds.wrap);
+            const bar = document.getElementById(uiIds.bar);
+            const pctEl = document.getElementById(uiIds.percent);
+            const lblEl = document.getElementById(uiIds.label);
+            const etaEl = document.getElementById(uiIds.eta);
+
+            if (wrap) wrap.classList.remove('hidden');
+            let currentPct = 0;
+            const startTime = Date.now();
+
+            const updateUI = (pct, label, etaText) => {
+                currentPct = Math.min(100, Math.max(currentPct, Math.round(pct)));
+                if (bar) bar.style.width = `${currentPct}%`;
+                if (pctEl) pctEl.innerText = `${currentPct}%`;
+                if (label && lblEl) lblEl.innerText = label;
+                if (etaText && etaEl) etaEl.innerText = etaText;
+            };
+
+            updateUI(2, 'Menghubungkan ke Google Sheets...', `Sisa waktu: ~${estimatedSec} dtk`);
+
+            const timer = setInterval(() => {
+                const elapsedSec = (Date.now() - startTime) / 1000;
+                const remaining = Math.max(1, Math.ceil(estimatedSec - elapsedSec));
+                // Selama menunggu respon server Apps Script, naikkan perlahan sampai 75%
+                if (currentPct < 75) {
+                    const timeRatio = Math.min(1, elapsedSec / estimatedSec);
+                    const simulatedPct = Math.round(5 + timeRatio * 70);
+                    const stageLabel = simulatedPct < 35 ? 'Memproses Script Sheets...' : 'Mengunduh data JSON...';
+                    updateUI(simulatedPct, stageLabel, `Sisa waktu: ~${remaining} dtk`);
+                } else if (currentPct < 92) {
+                    updateUI(currentPct + 1, ' Hampir selesai...', `Sisa waktu: ~1 dtk`);
+                }
+            }, 250);
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error('Respon jaringan gagal');
+
+                let data;
+                if (response.body && window.ReadableStream) {
+                    const reader = response.body.getReader();
+                    const contentLength = +response.headers.get('Content-Length') || expectedBytes;
+                    let receivedLength = 0;
+                    let chunks = [];
+
+                    while (true) {
+                        const { done, value } = await reader.read();
+                        if (done) break;
+                        chunks.push(value);
+                        receivedLength += value.length;
+                        const dlRatio = Math.min(1, receivedLength / contentLength);
+                        const dlPct = 75 + Math.round(dlRatio * 20);
+                        const kb = Math.round(receivedLength / 1024).toLocaleString('id-ID');
+                        updateUI(dlPct, `Mengunduh (${kb} KB)...`, `Sisa waktu: ~1 dtk`);
+                    }
+
+                    let chunksAll = new Uint8Array(receivedLength);
+                    let position = 0;
+                    for (let chunk of chunks) {
+                        chunksAll.set(chunk, position);
+                        position += chunk.length;
+                    }
+                    updateUI(97, 'Memproses data ke memori...', 'Sisa waktu: < 1 dtk');
+                    const resultText = new TextDecoder("utf-8").decode(chunksAll);
+                    data = JSON.parse(resultText);
+                } else {
+                    data = await response.json();
+                }
+
+                clearInterval(timer);
+                updateUI(100, 'Sinkronisasi Selesai!', 'Selesai (0 dtk)');
+                setTimeout(() => {
+                    if (wrap) wrap.classList.add('hidden');
+                    if (bar) bar.style.width = '0%';
+                }, 1200);
+                return data;
+            } catch (err) {
+                clearInterval(timer);
+                if (wrap) wrap.classList.add('hidden');
+                throw err;
+            }
+        }
+
+        async function fetchControlOS(forceRemote = true) {
+            const btnIcon = document.getElementById('iconRefreshOS');
+            const statusText = document.getElementById('dbStatus');
+            
+            if (forceRemote && (!WEB_APP_URL_REG || WEB_APP_URL_REG.includes("AKfycbz_URL_REG_ANDA"))) {
+                const { value: url } = await Swal.fire({
+                    title: 'URL Apps Script Control OS (REG/SMC)',
+                    input: 'url',
+                    inputLabel: 'Masukkan URL Web App Deployment Anda',
+                    inputPlaceholder: 'https://script.google.com/macros/s/.../exec',
+                    showCancelButton: true
+                });
+                if (url) { WEB_APP_URL_REG = url; } 
+                else { return; }
+            }
+
+            if(btnIcon) btnIcon.classList.add('animate-spin');
+            if(statusText) statusText.innerHTML = "Sedang Sync ke Sheets...";
+            
+            try {
+                const targetUrl = forceRemote ? WEB_APP_URL_REG : '/assets/aistudio/reg_cache.json';
+                const data = await fetchWithProgress(
+                    targetUrl,
+                    forceRemote ? 13 : 1,
+                    2952167,
+                    {
+                        wrap: 'dbProgressWrap',
+                        bar: 'dbProgressBar',
+                        percent: 'dbProgressPercent',
+                        label: 'dbProgressLabel',
+                        eta: 'dbProgressEta'
+                    }
+                );
+                dbDataRaw = data;
+                
+                await idbPut(storeOS, 'master_os', dbDataRaw); 
+                if(statusText) statusText.innerHTML = `<span class="text-emerald-600 font-black flex items-center gap-1 justify-center"><i data-lucide="check-circle" class="w-3 h-3"></i> ${dbDataRaw.length.toLocaleString('id-ID')} record</span>`;
+                renderHistoryTab(); 
+                
+                if (forceRemote) {
+                    Swal.fire({
+                        toast: true, position: 'top-end', icon: 'success', 
+                        title: 'Sinkronisasi Selesai!', 
+                        text: `${dbDataRaw.length.toLocaleString('id-ID')} data Control OS REG/SMC tersinkron.`,
+                        showConfirmButton: false, timer: 3000, 
+                        customClass: { popup: 'rounded-2xl border border-white bg-white/90 backdrop-blur-xl' }
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                if(statusText) statusText.innerHTML = `<span class="text-rose-500 font-bold">Gagal Sinkronisasi</span>`;
+                if (forceRemote) showMsg('Gagal Menarik Data', 'Pastikan koneksi internet aktif dan deployment web app diset ke "Anyone".', 'error');
+            } finally {
+                if(btnIcon) btnIcon.classList.remove('animate-spin');
+                if(typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
+        async function fetchSmvControlOS(forceRemote = true) {
+            const btnIcon = document.getElementById('iconRefreshSmvOS');
+            const statusText = document.getElementById('dbSmvStatus');
+            
+            if (forceRemote && (!WEB_APP_URL_SMV || WEB_APP_URL_SMV.includes("AKfycbz_URL_SMV_ANDA"))) {
+                const { value: url } = await Swal.fire({
+                    title: 'URL Apps Script Control OS (SMV)',
+                    input: 'url',
+                    inputLabel: 'Masukkan URL Web App Deployment SMV',
+                    inputPlaceholder: 'https://script.google.com/macros/s/.../exec',
+                    showCancelButton: true
+                });
+                if (url) { WEB_APP_URL_SMV = url; } 
+                else { return; }
+            }
+
+            if(btnIcon) btnIcon.classList.add('animate-spin');
+            if(statusText) statusText.innerHTML = "Sedang Sync ke Sheets SMV...";
+            
+            try {
+                const targetUrl = forceRemote ? WEB_APP_URL_SMV : '/assets/aistudio/smv_cache.json';
+                const data = await fetchWithProgress(
+                    targetUrl,
+                    forceRemote ? 6 : 1,
+                    615374,
+                    {
+                        wrap: 'dbSmvProgressWrap',
+                        bar: 'dbSmvProgressBar',
+                        percent: 'dbSmvProgressPercent',
+                        label: 'dbSmvProgressLabel',
+                        eta: 'dbSmvProgressEta'
+                    }
+                );
+                dbSmvDataRaw = data;
+                
+                await idbPut(storeOS_SMV, 'master_os_smv', dbSmvDataRaw); 
+                if(statusText) statusText.innerHTML = `<span class="text-purple-600 font-black flex items-center gap-1 justify-center"><i data-lucide="check-circle" class="w-3 h-3"></i> ${dbSmvDataRaw.length.toLocaleString('id-ID')} record</span>`;
+                renderHistoryTab(); 
+                
+                if (forceRemote) {
+                    Swal.fire({
+                        toast: true, position: 'top-end', icon: 'success', 
+                        title: 'Sinkronisasi SMV Berhasil!', 
+                        text: `${dbSmvDataRaw.length.toLocaleString('id-ID')} data Control OS SMV tersinkron.`,
+                        showConfirmButton: false, timer: 3000, 
+                        customClass: { popup: 'rounded-2xl border border-white bg-white/90 backdrop-blur-xl' }
+                    });
+                }
+            } catch (err) {
+                console.error(err);
+                if(statusText) statusText.innerHTML = `<span class="text-rose-500 font-bold">Gagal Sinkronisasi</span>`;
+                if (forceRemote) showMsg('Gagal Menarik Data SMV', 'Pastikan koneksi internet aktif dan deployment web app diset ke "Anyone".', 'error');
+            } finally {
+                if(btnIcon) btnIcon.classList.remove('animate-spin');
+                if(typeof lucide !== 'undefined') lucide.createIcons();
+            }
+        }
+
+        // EVENT LISTENER WIP & PROSES PARSER (AMBIL DAN BACA REPORT WIP)
+        document.addEventListener('DOMContentLoaded', async () => {
+            const savedTheme = localStorage.getItem('app-theme') || 'pink';
+            if (savedTheme === 'custom') {
+                setCustomTheme(localStorage.getItem('app-theme-color') || '#ec4899');
+            } else {
+                setTheme(savedTheme);
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+
+            try {
+                const savedOS = await idbGet(storeOS, 'master_os');
+                if (savedOS && Array.isArray(savedOS) && savedOS.length > 0) {
+                    dbDataRaw = savedOS;
+                    const statusText = document.getElementById('dbStatus');
+                    if (statusText) statusText.innerHTML = `<span class="text-emerald-600 font-black flex items-center gap-1 justify-center"><i data-lucide="check-circle" class="w-3 h-3"></i> ${dbDataRaw.length.toLocaleString('id-ID')} record</span>`;
+                } else {
+                    await fetchControlOS(false);
+                }
+                const savedSmvOS = await idbGet(storeOS_SMV, 'master_os_smv');
+                if (savedSmvOS && Array.isArray(savedSmvOS) && savedSmvOS.length > 0) {
+                    dbSmvDataRaw = savedSmvOS;
+                    const statusSmvText = document.getElementById('dbSmvStatus');
+                    if (statusSmvText) statusSmvText.innerHTML = `<span class="text-purple-600 font-black flex items-center gap-1 justify-center"><i data-lucide="check-circle" class="w-3 h-3"></i> ${dbSmvDataRaw.length.toLocaleString('id-ID')} record</span>`;
+                } else {
+                    await fetchSmvControlOS(false);
+                }
+                const savedPending = await idbGet(storePending, 'current_wip');
+                if (savedPending && savedPending.data && savedPending.data.length > 0) {
+                    processedResults = savedPending.data;
+                    categoryLocks = savedPending.locks || {};
+                    historyStack = [];
+                    historyIndex = -1;
+                    pushHistory();
+                    buildFilterPanel();
+                    renderWorkspaceDOM();
+                    renderSavedTab();
+                }
+                renderHistoryTab();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            } catch (e) {
+                console.error('Failed to restore IndexedDB state:', e);
+            }
+
+            const wipInput = document.getElementById('wipFile');
+            if (wipInput) {
+                wipInput.addEventListener('change', async function(e) {
+                    const file = e.target.files[0]; 
+                    if (!file) return;
+                    
+                    Swal.fire({ title: 'Membaca File WIP...', didOpen: () => { Swal.showLoading(); }});
+                    try {
+                        const data = await readFileAsArrayBuffer(file);
+                        wipDataRaw = parseExcelToJSON(XLSX.read(data, {type: 'array'}));
+                        const wipStatusEl = document.getElementById('wipStatus');
+                        if (wipStatusEl) {
+                            wipStatusEl.innerHTML = `<span class="text-emerald-600 font-black"><i data-lucide="check-circle" class="w-3 h-3 inline"></i> ${wipDataRaw.length} baris</span>`;
+                        }
+                        Swal.close();
+                    } catch (err) {
+                        console.error(err);
+                        Swal.close();
+                        showMsg('Error', 'Gagal memproses file WIP. Pastikan format file sesuai.', 'error');
+                    }
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                });
+            }
+
+            const procBtn = document.getElementById('processBtn');
+            if (procBtn) {
+                procBtn.addEventListener('click', function() {
+                    if (dbDataRaw.length === 0 && dbSmvDataRaw.length === 0) {
+                        return showMsg('Info', 'Mohon klik tombol Refresh pada Control OS terlebih dahulu.', 'warning');
+                    }
+                    if (wipDataRaw.length === 0) {
+                        return showMsg('Info', 'Mohon pilih file WIP terlebih dahulu.', 'warning');
+                    }
+
+                    const wpPrefix = (document.getElementById('paramWPAwal')?.value || '').trim().toUpperCase();
+                    const wpSuffix = (document.getElementById('paramWPAkhir')?.value || '').trim().toUpperCase();
+
+                    Swal.fire({
+                        title: 'Mengeksekusi Parser...', didOpen: () => {
+                            Swal.showLoading();
+                            setTimeout(() => {
+                                processedResults = [];
+                                let rowId = 0;
+                                
+                                wipDataRaw.forEach(row => {
+                                    const kAssy = findKey(row, ['assy', 'part number', 'part no', 'material']);
+                                    if (!kAssy || !row[kAssy]) return; 
+                                    const kPp = findKey(row, ['pp', 'p/p']);
+                                    let ppVal = kPp ? row[kPp] : '';
+                                    if (String(ppVal).trim() === '' || String(ppVal).trim() === '-' || isNaN(parseFloat(ppVal))) return; 
+                                    const kWp = findKey(row, ['wp', 'work place', 'work center']);
+                                    let wpStr = kWp ? String(row[kWp] || '').trim().toUpperCase() : '';
+                                    
+                                    if (wpStr.includes('P') || wpStr.includes('C')) return;
+                                    if (wpPrefix !== '' && !wpStr.startsWith(wpPrefix)) return;
+                                    if (wpSuffix !== '' && !wpStr.endsWith(wpSuffix)) return;
+
+                                    const kNo = findKey(row, ['no', 'nomor']);
+                                    const kPeriode = findKey(row, ['periode', 'period']);
+                                    const kCust = findKey(row, ['customer', 'cust']);
+                                    const kCct = findKey(row, ['cct', 'circuit', 'cct qty', 'qty_cct']);
+                                    let kQtyCct = findKey(row, ['qty cct', 'qty_cct', 'total cct']);
+                                    let kPpCct = findKey(row, ['pp cct', 'pp_cct']);
+                                    let kQty = findKey(row, ['qty', 'quantity', 'jumlah']);
+                                    const kH = findKey(row, ['h']);
+                                    const kA = findKey(row, ['a']);
+                                    const kVcp = findKey(row, ['vcp']);
+                                    const kAfterVcp = findKey(row, ['after vcp', 'after_vcp']);
+                                    const kRfg = findKey(row, ['rfg']);
+                                    const kTotal = findKey(row, ['total']);
+                                    const kCnd = findKey(row, ['cnd']);
+                                    const kJenisMaterial = findKey(row, ['jenis material', 'jenis_material']);
+
+                                    const assyValue = String(row[kAssy]).trim().toUpperCase();
+                                    const qtyVal = parseFloat(row[kQty]) || 0;
+                                    const ppNum = parseFloat(ppVal) || qtyVal;
+                                    const cctSatuan = parseFloat(row[kCct]) || 0;
+                                    const cctTot = parseFloat(row[kQtyCct]) || (qtyVal * cctSatuan);
+                                    const ppCctTot = kPpCct ? (parseFloat(row[kPpCct]) || (ppNum * cctSatuan)) : cctTot;
+
+                                    processedResults.push({
+                                        id: rowId++,
+                                        'NO': kNo && row[kNo] !== undefined ? row[kNo] : (rowId),
+                                        'Customer': kCust ? String(row[kCust] || '') : '',
+                                        'Assy': assyValue,
+                                        'CCT': cctSatuan,
+                                        'Periode': kPeriode && row[kPeriode] !== undefined ? row[kPeriode] : '202612',
+                                        'WP': wpStr,
+                                        'Qty': qtyVal,
+                                        'PP': ppNum,
+                                        'H': kH && row[kH] !== undefined ? row[kH] : '-',
+                                        'A': kA && row[kA] !== undefined ? row[kA] : '-',
+                                        'VCP': kVcp && row[kVcp] !== undefined ? row[kVcp] : '-',
+                                        'AFTER VCP': kAfterVcp && row[kAfterVcp] !== undefined ? row[kAfterVcp] : '-',
+                                        'RFG': kRfg && row[kRfg] !== undefined ? row[kRfg] : '-',
+                                        'TOTAL': kTotal && row[kTotal] !== undefined ? (parseFloat(row[kTotal]) || qtyVal) : qtyVal,
+                                        'CND': kCnd && row[kCnd] !== undefined ? row[kCnd] : 1,
+                                        'Qty CCT': cctTot,
+                                        'PP CCT': ppCctTot,
+                                        'JENIS MATERIAL': kJenisMaterial && row[kJenisMaterial] !== undefined ? row[kJenisMaterial] : '-',
+                                        'Shift': null, 'OriginalShift': null, 'MoveTimestamp': 0,
+                                        'Remarks': '', 'UserLocked': false, 'ManualCategory': null
+                                    });
+                                });
+
+                                if (processedResults.length === 0) return showMsg('Kosong', `Tidak ada data lolos filter parameter WIP.`, 'info');
+
+                                processedResults.forEach(r => r.Category = getAICategory(r));
+                                historyStack = []; historyIndex = -1; pushHistory();
+                                savePendingState(); buildFilterPanel(); renderWorkspaceDOM(); renderSavedTab();
+                                Swal.close(); switchTab('tab-workspace'); 
+                            }, 100); 
+                        }
+                    });
+                });
+            }
+        });
+
+        function getAICategory(row) {
+            if (row.ManualCategory) return row.ManualCategory; 
+            let qty = parseFloat(row['Qty']) || 0;
+            let cctUnit = parseFloat(row['CCT']) || 0; 
+            let customer = String(row['Customer'] || '').trim().toUpperCase();
+            let assy = String(row['Assy'] || '').trim().toUpperCase();
+            let baseType = 'REG';
+            if (qty === 1 || qty === 2) baseType = 'SMV'; else if (cctUnit >= 1 && cctUnit <= 50) baseType = 'SMC';
+            const line1Customers = ['HITACHI', 'GIKEN', 'SAKAI', 'GAC', 'KATO', 'SUMITOMO', 'TCM'];
+            let isLine1 = line1Customers.some(c => customer.includes(c));
+            if (!isLine1 && customer.includes('KAWASAKI') && assy.includes('YA')) isLine1 = true;
+            return `${baseType} (Line ${isLine1 ? '1' : '2'})`;
+        }
+
+        // HISTORY TAB LOGIC
+        function updateHistoryFilter(el) {
+            const key = el.getAttribute('data-key');
+            historyFilters[key] = el.value.toLowerCase();
+            const cursorStart = el.selectionStart; const cursorEnd = el.selectionEnd;
+            renderHistoryTab();
+            requestAnimationFrame(() => {
+                const newEl = document.querySelector(`.history-input-filter[data-key="${key}"]`);
+                if(newEl) { newEl.focus(); newEl.setSelectionRange(cursorStart, cursorEnd); }
+            });
+        }
+
+        function renderHistoryTab() {
+            const tbody = document.getElementById('historyTableBody');
+            if (!tbody) return;
+            const displayDataSmv = dbSmvDataRaw.map(r => ({...r, _src: 'SMV'}));
+            const displayDataReg = dbDataRaw.map(r => ({...r, _src: 'REG'}));
+            let combined = displayDataReg.concat(displayDataSmv);
+            
+            if(historyFilters.Periode) combined = combined.filter(r => (r[findKey(r, ['tanggal', 'tgl', 'date', 'periode', 'waktu'])] || '-').toLowerCase().includes(historyFilters.Periode));
+            if(historyFilters.Src) combined = combined.filter(r => (r._src || '-').toLowerCase().includes(historyFilters.Src));
+            if(historyFilters.Customer) combined = combined.filter(r => (r[findKey(r, ['customer', 'cust'])] || '-').toLowerCase().includes(historyFilters.Customer));
+            if(historyFilters.Assy) combined = combined.filter(r => (r[findKey(r, ['assy', 'part number', 'part no', 'material'])] || '-').toLowerCase().includes(historyFilters.Assy));
+            if(historyFilters.Shift) combined = combined.filter(r => String(r[findKey(r, ['shift', 'shf', 'sh'])] || '-').toLowerCase().includes(historyFilters.Shift));
+            if(historyFilters.WP) combined = combined.filter(r => (r[findKey(r, ['wp', 'work place', 'work center'])] || '-').toLowerCase().includes(historyFilters.WP));
+
+            combined.sort((a,b) => {
+                const kDateA = findKey(a, ['tanggal', 'tgl', 'date', 'periode', 'waktu']);
+                const kDateB = findKey(b, ['tanggal', 'tgl', 'date', 'periode', 'waktu']);
+                return parseExcelDate(kDateB ? b[kDateB]:null) - parseExcelDate(kDateA ? a[kDateA]:null);
+            });
+            
+            const displayData = combined.slice(0, 1000); 
+            const countSmvEl = document.getElementById('historySmvCount');
+            const countRegEl = document.getElementById('historyCount');
+            if(countSmvEl) countSmvEl.innerHTML = `<i data-lucide="zap" class="w-3 h-3"></i> ${dbSmvDataRaw.length} SMV`;
+            if(countRegEl) countRegEl.innerHTML = `<i data-lucide="database" class="w-3 h-3"></i> ${dbDataRaw.length} REG/SMC`;
+
+            if (displayData.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-slate-400 font-bold">Data kosong / Tidak sesuai filter.</td></tr>`; return; }
+
+            let html = '';
+            displayData.forEach((r) => {
+                const dateStr = r[findKey(r, ['tanggal', 'tgl', 'date', 'periode', 'waktu'])] || '-';
+                const assyStr = r[findKey(r, ['assy', 'part number', 'part no', 'material'])] || '-';
+                const shiftStr = String(r[findKey(r, ['shift', 'shf', 'sh'])] || '-').toUpperCase();
+                const wpStr = r[findKey(r, ['wp', 'work place', 'work center'])] || '-';
+                const custStr = r[findKey(r, ['customer', 'cust'])] || '-';
+
+                html += `<tr class="hover:bg-white/60 transition-colors">
+                            <td class="px-5 py-2.5">${dateStr}</td>
+                            <td class="px-5 py-2.5"><span class="${r._src==='SMV'?'bg-purple-100 text-purple-700':'bg-slate-200 text-slate-700'} px-2 py-1 rounded-lg text-[9px] font-black">${r._src}</span></td>
+                            <td class="px-5 py-2.5 truncate max-w-[150px] font-bold text-slate-700" title="${custStr}">${custStr}</td>
+                            <td class="px-5 py-2.5 font-black text-slate-800">${assyStr}</td>
+                            <td class="px-5 py-2.5 text-center font-black ${shiftStr==='A'?'text-blue-600':(shiftStr==='B'?'text-orange-600':'text-slate-400')}">${shiftStr}</td>
+                            <td class="px-5 py-2.5 font-bold text-slate-600">${wpStr}</td>
+                        </tr>`;
+            });
+            tbody.innerHTML = html;
+        }
+
+        function getHistoryData(cleanAssyStr) {
+            const displayDataSmv = dbSmvDataRaw.map(r => ({...r, _src: 'SMV'}));
+            const displayDataReg = dbDataRaw.map(r => ({...r, _src: 'REG'}));
+            let combined = displayDataReg.concat(displayDataSmv);
+            const historyData = combined.filter(r => {
+                const kAssy = findKey(r, ['assy', 'part number', 'part no', 'material']);
+                return kAssy && String(r[kAssy]).trim().toUpperCase() === cleanAssyStr.toUpperCase();
+            });
+            historyData.sort((a,b) => {
+                const kDateA = findKey(a, ['tanggal', 'tgl', 'date', 'periode', 'waktu']);
+                const kDateB = findKey(b, ['tanggal', 'tgl', 'date', 'periode', 'waktu']);
+                return parseExcelDate(kDateA ? a[kDateA]:null) - parseExcelDate(kDateB ? b[kDateB]:null);
+            });
+            return historyData;
+        }
+
+        function showHoverHistory(e, assyStr) {
+            clearTimeout(tooltipTimeout);
+            const cleanAssyStr = assyStr.replace(/\s*\(Lot [A-Z]+\)/g, '');
+            const tooltip = document.getElementById('historyTooltip');
+            
+            const historyData = getHistoryData(cleanAssyStr);
+            if (historyData.length === 0) {
+                tooltip.innerHTML = `<div class="text-[10px] text-slate-500 font-semibold italic text-center py-2"><i data-lucide="ghost" class="w-4 h-4 mx-auto mb-1 opacity-50"></i>Belum ada history.</div>`;
+            } else {
+                let last5 = historyData.slice(-5).reverse();
+                let html = `<div class="text-[11px] font-black text-slate-700 border-b border-white/50 pb-2 mb-2 flex justify-between items-center"><span><i data-lucide="history" class="w-3 h-3 inline"></i> ${cleanAssyStr}</span><span class="bg-primary-50 px-2 rounded-lg text-primary-600 shadow-sm border border-primary-100">${historyData.length}x</span></div>`;
+                last5.forEach(r => {
+                    const shift = String(r[findKey(r, ['shift', 'shf', 'sh'])] || '-').toUpperCase();
+                    const date = r[findKey(r, ['tanggal', 'tgl', 'date', 'periode', 'waktu'])] || '-';
+                    const wp = r[findKey(r, ['wp', 'work place', 'work center'])] || '-';
+                    const srcBadge = r._src === 'SMV' ? `<span class="bg-purple-100 text-purple-600 border border-purple-200 px-1 py-0.5 rounded-[4px] text-[8px] ml-1.5 font-black uppercase tracking-wider">SMV</span>` : '';
+                    html += `<div class="flex justify-between items-center text-[10px] py-1.5 border-b border-white/40 last:border-0">
+                                <span class="text-slate-500 font-bold flex items-center">${date} <span class="text-slate-300 mx-1">|</span> ${wp} ${srcBadge}</span>
+                                <span class="font-black ${shift==='A'?'text-blue-600 bg-blue-50':'text-orange-600 bg-orange-50'} px-2 py-0.5 rounded border border-white shadow-sm">Shift ${shift}</span>
+                             </div>`;
+                });
+                tooltip.innerHTML = html;
+            }
+            tooltip.classList.remove('hidden');
+            setTimeout(() => { tooltip.classList.remove('opacity-0', 'scale-95'); }, 10);
+            let x = e.clientX + 15; let y = e.clientY + 15;
+            if (x + 290 > window.innerWidth) x = e.clientX - 290;
+            if (y + 160 > window.innerHeight) y = e.clientY - 160;
+            tooltip.style.left = x + 'px'; tooltip.style.top = y + 'px';
+            if(typeof lucide !== 'undefined') lucide.createIcons({ root: tooltip });
+        }
+
+        function hideHoverHistory() {
+            const tooltip = document.getElementById('historyTooltip');
+            if(tooltip) {
+                tooltip.classList.add('opacity-0', 'scale-95');
+                tooltipTimeout = setTimeout(() => { tooltip.classList.add('hidden'); }, 150);
+            }
+        }
+
+        function showRemarkTooltip(e, text) {
+            if (!text || text.trim() === '') return;
+            clearTimeout(tooltipTimeout);
+            const tooltip = document.getElementById('remarkTooltip');
+            tooltip.innerHTML = `<div class="font-black mb-1 text-[10px] uppercase text-primary-600 border-b border-primary-100 pb-1 flex items-center gap-1"><i data-lucide="message-square-text" class="w-3 h-3"></i> Catatan</div><div class="text-slate-700 font-semibold">${text}</div>`;
+            tooltip.classList.remove('hidden');
+            setTimeout(() => tooltip.classList.remove('opacity-0', 'scale-95'), 10);
+            let x = e.clientX + 15; let y = e.clientY + 15;
+            if (x + 220 > window.innerWidth) x = e.clientX - 220;
+            if (y + 100 > window.innerHeight) y = e.clientY - 100;
+            tooltip.style.left = x + 'px'; tooltip.style.top = y + 'px';
+            if(typeof lucide !== 'undefined') lucide.createIcons({ root: tooltip });
+        }
+
+        function hideRemarkTooltip() {
+            const tooltip = document.getElementById('remarkTooltip');
+            if(tooltip) {
+                tooltip.classList.add('opacity-0', 'scale-95');
+                tooltipTimeout = setTimeout(() => { tooltip.classList.add('hidden'); }, 150);
+            }
+        }
+
+        function showAssyHistory(assyStr) {
+            const cleanAssyStr = assyStr.replace(/\s*\(Lot [A-Z]+\)/g, '');
+            const historyData = getHistoryData(cleanAssyStr);
+            if (historyData.length === 0) return showMsg('History Kosong', `Tidak ditemukan riwayat.`, 'info');
+
+            let countA = 0, countB = 0, tableRows = '';
+            historyData.forEach((r, idx) => {
+                const shift = String(r[findKey(r, ['shift', 'shf', 'sh'])] || '-').toUpperCase();
+                const wp = r[findKey(r, ['wp', 'work place', 'work center'])] || '-';
+                const date = r[findKey(r, ['tanggal', 'tgl', 'date', 'periode', 'waktu'])] || `Rec ${idx + 1}`; 
+                if (shift === 'A') countA++; else if (shift === 'B') countB++;
+                const shiftStyling = shift === 'A' ? 'text-blue-700 bg-blue-50 px-2 py-0.5 rounded-lg' : (shift === 'B' ? 'text-orange-700 bg-orange-50 px-2 py-0.5 rounded-lg' : 'text-slate-500 bg-slate-100 px-2 py-0.5 rounded-lg');
+                const srcLabel = r._src === 'SMV' ? `<span class="text-[9px] text-purple-600 bg-purple-50 px-1.5 py-0.5 rounded font-black ml-1">SMV</span>` : '';
+                
+                tableRows += `<tr class="border-b border-white/50 hover:bg-white/40">
+                        <td class="p-3 text-[10px] text-slate-500 font-bold">${date}</td>
+                        <td class="p-3 text-[10px] font-black"><span class="${shiftStyling}">${shift}</span> ${srcLabel}</td>
+                        <td class="p-3 text-[10px] text-slate-600 font-bold">${wp}</td>
+                    </tr>`;
+            });
+            const finalHtmlRows = tableRows.split('</tr>').reverse().join('</tr>').replace(/^<\/tr>/,''); 
+
+            Swal.fire({ 
+                title: `<div class="flex items-center justify-center gap-2 text-lg font-black text-slate-800"><i data-lucide="history" class="w-5 h-5 text-primary-500"></i> ${cleanAssyStr}</div>`, 
+                html: `<div class="text-left mt-2">
+                    <div class="flex gap-4 mb-5">
+                        <div class="bg-blue-50/50 border border-blue-100 rounded-3xl p-3 flex-1 text-center shadow-sm">
+                            <div class="text-[10px] text-blue-600 font-black uppercase mb-1 tracking-widest"><i data-lucide="sun" class="w-3 h-3 inline"></i> Shift A</div>
+                            <div class="text-3xl font-black text-blue-800">${countA}</div>
+                        </div>
+                        <div class="bg-orange-50/50 border border-orange-100 rounded-3xl p-3 flex-1 text-center shadow-sm">
+                            <div class="text-[10px] text-orange-600 font-black uppercase mb-1 tracking-widest"><i data-lucide="moon-star" class="w-3 h-3 inline"></i> Shift B</div>
+                            <div class="text-3xl font-black text-orange-800">${countB}</div>
+                        </div>
+                    </div>
+                    <div class="max-h-64 overflow-y-auto rounded-2xl border border-white/60 custom-scrollbar shadow-inner bg-white/30">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-white/80 backdrop-blur-md sticky top-0 z-10">
+                                <tr>
+                                    <th class="p-3 text-[10px] font-black text-primary-500 uppercase">Periode</th>
+                                    <th class="p-3 text-[10px] font-black text-primary-500 uppercase">Shift</th>
+                                    <th class="p-3 text-[10px] font-black text-primary-500 uppercase">WP</th>
+                                </tr>
+                            </thead>
+                            <tbody>${finalHtmlRows}</tbody>
+                        </table>
+                    </div>
+                </div>`, 
+                width: '450px', confirmButtonColor: 'var(--color-primary-500)', confirmButtonText: 'Tutup', 
+                heightAuto: false, customClass:{ popup: 'rounded-[2rem] border border-white bg-white/90 backdrop-blur-xl shadow-2xl' },
+                didOpen: () => { if(typeof lucide !== 'undefined') lucide.createIcons(); }
+            });
+        }
+
+        // WORKSPACE COLLAPSIBLE POOL
+        function toggleMainPool() {
+            isMainPoolExpanded = !isMainPoolExpanded;
+            const container = document.getElementById('mainPoolContainer');
+            const icon = document.getElementById('mainPoolToggleIcon');
+            const titles = document.getElementById('mainPoolHeaderTitles');
+            const badges = document.getElementById('mainPoolHeaderBadges');
+
+            if (isMainPoolExpanded) {
+                container.style.width = '560px';
+                container.classList.remove('cursor-pointer', 'hover:bg-white/50');
+                if(titles) titles.classList.remove('hidden'); 
+                if(badges) badges.classList.remove('hidden');
+                if(icon) icon.setAttribute('data-lucide', 'panel-left-close'); 
+                container.onclick = null; 
+            } else {
+                container.style.width = '60px'; 
+                container.classList.add('cursor-pointer', 'hover:bg-white/50'); 
+                if(titles) titles.classList.add('hidden'); 
+                if(badges) badges.classList.add('hidden');
+                if(icon) icon.setAttribute('data-lucide', 'panel-right-open'); 
+                container.onclick = toggleMainPool; 
+            }
+            if(typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        // WORKSPACE RENDERING
+        function buildFilterPanel() {
+            const container = document.getElementById('workspaceFilterContainer');
+            if(!container) return;
+            let html = `<button onclick="event.stopPropagation(); setWorkspaceFilter('ALL', this)" class="workspace-filter-btn active bg-slate-700 text-white border-slate-700 px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">Semua</button>`;
+            aiCategories.forEach(cat => {
+                const count = processedResults.filter(r => r.Category === cat).length;
+                if(count > 0 || cat.includes('SMV')) {
+                    html += `<button onclick="event.stopPropagation(); setWorkspaceFilter('${cat}', this)" class="workspace-filter-btn bg-white/60 text-slate-500 border-white hover:bg-white hover:text-primary-600 px-4 py-1.5 rounded-full text-[10px] font-bold shadow-sm transition-all hover:scale-105 cursor-pointer">${cat}</button>`;
+                }
+            });
+            container.innerHTML = html;
+        }
+
+        function setWorkspaceFilter(cat, btn) {
+            currentWorkspaceFilter = cat;
+            document.querySelectorAll('.workspace-filter-btn').forEach(b => {
+                b.classList.remove('active', 'bg-slate-700', 'text-white', 'border-slate-700');
+                b.classList.add('bg-white/60', 'text-slate-500', 'border-white');
+            });
+            btn.classList.remove('bg-white/60', 'text-slate-500', 'border-white');
+            btn.classList.add('active', 'bg-slate-700', 'text-white', 'border-slate-700');
+            renderWorkspaceDOM();
+        }
+
+        function updateMainPoolFilter() { renderWorkspaceDOM(); }
+
+        function updateGridFilter(el) {
+            const cat = el.getAttribute('data-cat');
+            const shift = el.getAttribute('data-shift');
+            const key = el.getAttribute('data-key');
+            if(!gridFilters[cat]) gridFilters[cat] = {A:{}, B:{}};
+            if(!gridFilters[cat][shift]) gridFilters[cat][shift] = {};
+            
+            gridFilters[cat][shift][key] = el.value.toLowerCase();
+            const cursorStart = el.selectionStart; const cursorEnd = el.selectionEnd;
+            renderWorkspaceDOM();
+            
+            requestAnimationFrame(() => {
+                const newEl = document.querySelector(`input[data-cat="${cat}"][data-shift="${shift}"][data-key="${key}"]`);
+                if (newEl) { newEl.focus(); newEl.setSelectionRange(cursorStart, cursorEnd); }
+            });
+        }
+
+        function toggleSort(col) {
+            if (currentSort.col === col) {
+                if (currentSort.dir === 'desc') currentSort.dir = 'asc'; 
+                else if (currentSort.dir === 'asc') { currentSort.col = null; currentSort.dir = null; } 
+            } else { currentSort.col = col; currentSort.dir = 'desc'; }
+            renderWorkspaceDOM();
+        }
+
+        function renderWorkspaceDOM() {
+            // Main Pool Data
+            let poolData = processedResults.filter(r => r.Shift === null);
+            if (currentWorkspaceFilter !== 'ALL') poolData = poolData.filter(r => r.Category === currentWorkspaceFilter);
+            
+            const fCust = document.getElementById('filter-mp-cust')?.value.trim().toLowerCase() || '';
+            const fAssy = document.getElementById('filter-mp-assy')?.value.trim().toLowerCase() || '';
+            const fWp = document.getElementById('filter-mp-wp')?.value.trim().toLowerCase() || '';
+            const fQty = document.getElementById('filter-mp-qty')?.value.trim() || '';
+            const fCct = document.getElementById('filter-mp-cct')?.value.trim() || '';
+
+            if (fCust) poolData = poolData.filter(r => (r.Customer||'').toLowerCase().includes(fCust));
+            if (fAssy) poolData = poolData.filter(r => (r.Assy||'').toLowerCase().includes(fAssy));
+            if (fWp) poolData = poolData.filter(r => (r.WP||'').toLowerCase().includes(fWp));
+            if (fQty) poolData = poolData.filter(r => applyNumericFilter(r.Qty, fQty));
+            if (fCct) poolData = poolData.filter(r => applyNumericFilter(r['Qty CCT'], fCct));
+
+            if (currentSort.col) {
+                poolData.sort((a, b) => {
+                    let valA = parseFloat(a[currentSort.col]) || 0; let valB = parseFloat(b[currentSort.col]) || 0;
+                    if (currentSort.dir === 'asc') return valA - valB; return valB - valA; 
+                });
+            } else {
+                poolData.sort((a,b) => {
+                    const timeA = a.MoveTimestamp || 0; const timeB = b.MoveTimestamp || 0;
+                    if(timeA !== timeB) return timeB - timeA;
+                    return a.id - b.id;
+                });
+            }
+
+            let poolHtml = ''; let poolCctSum = 0;
+            poolData.forEach(row => {
+                poolCctSum += row['Qty CCT'];
+                const col = categoryColors[row.Category] || categoryColors['REG (Line 1)'];
+                const lotBadge = row.Lot ? `<span class="text-[9px] bg-primary-100 text-primary-600 font-black px-1 rounded ml-1">${row.Lot}</span>` : '';
+                const splitBtnHtml = row.Qty > 50 ? `<button onclick="event.stopPropagation(); splitAssy(${row.id})" class="text-primary-500 hover:text-white hover:bg-primary-500 bg-white border border-primary-200 shadow-sm transition-transform hover:scale-110 p-0.5 rounded mr-1 cursor-pointer" title="Pecah Lot"><i data-lucide="scissors" class="w-3 h-3"></i></button>` : '';
+
+                const isSelected = selectedRowId === row.id;
+                const trBg = isSelected ? 'bg-blue-100/60 border-l-4 border-l-blue-500 shadow-sm' : 'hover:bg-white/80';
+
+                poolHtml += `
+                    <tr class="${trBg} transition-all group/row cursor-pointer border-b border-white/40" onclick="selectRow(${row.id})">
+                        <td class="p-2"><div class="font-bold text-slate-500 text-[10px] truncate max-w-[75px]" title="${row.Customer}">${row.Customer}</div></td>
+                        <td class="p-2 relative">
+                            <div class="font-black text-slate-800 text-[11px] mb-0.5 cursor-help hover:text-primary-600 flex items-center gap-1 w-max"
+                                 onmouseenter="showHoverHistory(event, '${row.Assy}')" onmouseleave="hideHoverHistory()"
+                                 ondblclick="event.stopPropagation(); showAssyHistory('${row.Assy}')" oncontextmenu="showContextMenu(event, ${row.id})">
+                                ${row.Assy}
+                                <button onclick="event.stopPropagation(); copyToClipboard('${row.Assy}', this)" class="text-slate-400 hover:text-primary-600 bg-white border border-slate-200 p-0.5 rounded opacity-0 group-hover/row:opacity-100 transition-all shadow-sm" title="Salin"><i data-lucide="copy" class="w-3 h-3"></i></button>
+                            </div>
+                            <div class="text-[9px] uppercase tracking-wider font-bold text-slate-500 flex items-center gap-1.5"><span class="${col.badge} px-1.5 rounded-sm">${row.Category}</span></div>
+                        </td>
+                        <td class="p-2 font-bold text-[10px] text-slate-500">${row.WP}</td>
+                        <td class="p-2 text-right font-bold text-slate-400 text-[10px]">${row.CCT}</td>
+                        <td class="p-2 text-right font-black text-slate-600 whitespace-nowrap">
+                            <div class="flex items-center justify-end">${splitBtnHtml} ${row.Qty} ${lotBadge}</div>
+                        </td>
+                        <td class="p-2 text-right font-black text-primary-600">${Math.round(row['Qty CCT']).toLocaleString('id-ID')}</td>
+                        <td class="p-2 text-center align-middle">
+                            <button onclick="event.stopPropagation(); openTeamMenu(event, ${row.id}, '${row.Category}')" class="bg-primary-50 hover:bg-primary-500 text-primary-600 hover:text-white border border-primary-200 font-extrabold py-1.5 px-2 rounded-lg text-[9px] transition-colors shadow-sm w-full cursor-pointer">Shift</button>
+                        </td>
+                    </tr>
+                `;
+            });
+            if(poolData.length === 0) poolHtml = `<tr><td colspan="7" class="p-8 text-center text-slate-400 text-[10px] font-bold">List kosong.</td></tr>`;
+
+            const tbodyPool = document.getElementById('main-pool-tbody');
+            if (tbodyPool) tbodyPool.innerHTML = poolHtml;
+            const countPool = document.getElementById('main-pool-count');
+            if (countPool) countPool.innerText = poolData.length;
+            const cctPool = document.getElementById('main-pool-cct');
+            if (cctPool) cctPool.innerText = Math.round(poolCctSum).toLocaleString('id-ID');
+
+            // Shift Cards
+            const grid = document.getElementById('groups-grid');
+            if (!grid) return;
+            let gridHtml = '';
+            
+            aiCategories.forEach(cat => {
+                if (currentWorkspaceFilter !== 'ALL' && currentWorkspaceFilter !== cat) return;
+                
+                const shifts = ['A', 'B'];
+                let hasDataInCat = processedResults.some(r => r.Category === cat && r.Shift !== null);
+                if (!hasDataInCat && processedResults.filter(r => r.Category === cat).length === 0) return;
+
+                const col = categoryColors[cat] || categoryColors['REG (Line 1)'];
+                const isCatLocked = categoryLocks[cat] === true;
+                
+                let catHeaderHtml = '';
+                if(currentWorkspaceFilter !== 'ALL') {
+                    const gDataA = processedResults.filter(r => r.Category === cat && r.Shift === 'A');
+                    const gDataB = processedResults.filter(r => r.Category === cat && r.Shift === 'B');
+                    const countA = gDataA.length; const cctA = gDataA.reduce((s,r) => s + r['Qty CCT'], 0);
+                    const countB = gDataB.length; const cctB = gDataB.reduce((s,r) => s + r['Qty CCT'], 0);
+                    const diffCount = Math.abs(countA - countB); const diffCct = Math.abs(cctA - cctB);
+                    
+                    let balanceStatusAssy = '<span class="bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded shadow-sm">Seimbang (0)</span>';
+                    let balanceStatusCct = '<span class="bg-emerald-100 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded shadow-sm">Seimbang (0)</span>';
+                    
+                    if(countA > countB) balanceStatusAssy = `<span class="bg-blue-100 text-blue-700 border border-blue-200 px-2 py-0.5 rounded shadow-sm">A Lebih ${diffCount} Assy</span>`;
+                    else if(countB > countA) balanceStatusAssy = `<span class="bg-orange-100 text-orange-700 border border-orange-200 px-2 py-0.5 rounded shadow-sm">B Lebih ${diffCount} Assy</span>`;
+                    
+                    if(cctA > cctB) balanceStatusCct = `<span class="${diffCct > 50 ? 'bg-red-100 text-red-700 border-red-200' : 'bg-blue-100 text-blue-700 border-blue-200'} px-2 py-0.5 rounded shadow-sm">A Lebih ${Math.round(diffCct).toLocaleString('id-ID')} CCT</span>`;
+                    else if(cctB > cctA) balanceStatusCct = `<span class="${diffCct > 50 ? 'bg-red-100 text-red-700 border-red-200' : 'bg-orange-100 text-orange-700 border-orange-200'} px-2 py-0.5 rounded shadow-sm">B Lebih ${Math.round(diffCct).toLocaleString('id-ID')} CCT</span>`;
+
+                    const lockBtnClass = isCatLocked ? 'bg-emerald-500 text-white hover:bg-emerald-600' : 'bg-white text-slate-400 hover:text-primary-500 hover:bg-primary-50';
+                    const lockBtnIcon = isCatLocked ? 'lock' : 'unlock';
+                    
+                    catHeaderHtml = `
+                        <div class="flex flex-col gap-3 bg-white/60 backdrop-blur-md p-4 rounded-3xl shadow-sm border ${isCatLocked ? 'border-emerald-300 bg-emerald-50/50' : 'border-white'} mb-4 w-[1220px]">
+                            <div class="font-black text-sm uppercase tracking-widest ${isCatLocked ? 'text-emerald-700' : col.text} flex items-center justify-between border-b border-white/60 pb-2">
+                                <span class="flex items-center gap-2"><i data-lucide="scale" class="w-4 h-4"></i> KOMPARASI BEBAN: ${cat}</span>
+                                <button onclick="toggleCategoryLock('${cat}')" class="p-1 rounded transition-colors border border-white ${lockBtnClass} cursor-pointer" title="Tandai Kategori Selesai"><i data-lucide="${lockBtnIcon}" class="w-4 h-4"></i></button>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-blue-50/80 border border-blue-100 rounded-2xl p-3 flex justify-between items-center shadow-inner">
+                                    <div class="font-black text-blue-700 flex items-center gap-1.5"><i data-lucide="sun" class="w-4 h-4"></i> Shift A</div>
+                                    <div class="text-right">
+                                        <div class="text-xs font-bold text-blue-600">${countA} Assy</div>
+                                        <div class="text-sm font-black text-blue-800">${Math.round(cctA).toLocaleString('id-ID')} CCT</div>
+                                    </div>
+                                </div>
+                                <div class="bg-orange-50/80 border border-orange-100 rounded-2xl p-3 flex justify-between items-center shadow-inner">
+                                    <div class="font-black text-orange-700 flex items-center gap-1.5"><i data-lucide="moon-star" class="w-4 h-4"></i> Shift B</div>
+                                    <div class="text-right">
+                                        <div class="text-xs font-bold text-orange-600">${countB} Assy</div>
+                                        <div class="text-sm font-black text-orange-800">${Math.round(cctB).toLocaleString('id-ID')} CCT</div>
+                                    </div>
+                                </div>
+                                <div class="bg-slate-50/80 border border-slate-200 rounded-2xl p-3 flex justify-between items-center shadow-sm">
+                                    <div class="font-black text-slate-600 flex items-center gap-1.5"><i data-lucide="arrow-left-right" class="w-4 h-4"></i> Selisih</div>
+                                    <div class="text-right">
+                                        <div class="text-[10px] font-black mb-1">${balanceStatusAssy}</div>
+                                        <div class="text-[10px] font-black">${balanceStatusCct}</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const lockBtnClass = isCatLocked ? 'bg-emerald-500 text-white' : 'bg-white/60 text-slate-400 hover:text-primary-500 hover:bg-white';
+                    const lockBtnIcon = isCatLocked ? 'lock' : 'unlock';
+                    
+                    catHeaderHtml = `
+                        <div class="font-black text-xs uppercase tracking-widest ${isCatLocked ? 'text-emerald-700' : col.text} mb-3 px-2 flex items-center gap-2 border-b border-white/50 pb-2">
+                            <i data-lucide="tag" class="w-4 h-4"></i> ${cat}
+                            <button onclick="toggleCategoryLock('${cat}')" class="p-0.5 ml-2 rounded transition-colors shadow-sm ${lockBtnClass} cursor-pointer" title="Tandai Kategori Selesai"><i data-lucide="${lockBtnIcon}" class="w-3 h-3"></i></button>
+                        </div>
+                    `;
+                }
+
+                gridHtml += `<div class="flex flex-col w-full mb-4">
+                                ${catHeaderHtml}
+                                <div class="flex flex-row gap-5 overflow-x-auto custom-scrollbar pb-4 pt-1 px-1 items-start w-full h-full">`;
+                
+                shifts.forEach(shiftName => {
+                    let gData = processedResults.filter(r => r.Category === cat && r.Shift === shiftName);
+
+                    if(gridFilters[cat] && gridFilters[cat][shiftName]) {
+                        const f = gridFilters[cat][shiftName];
+                        if(f.Customer) gData = gData.filter(r => (r.Customer||'').toLowerCase().includes(f.Customer));
+                        if(f.Assy) gData = gData.filter(r => (r.Assy||'').toLowerCase().includes(f.Assy));
+                        if(f.WP) gData = gData.filter(r => (r.WP||'').toLowerCase().includes(f.WP));
+                    }
+                    
+                    if (currentSort.col) {
+                        gData.sort((a, b) => {
+                            let valA = parseFloat(a[currentSort.col]) || 0; let valB = parseFloat(b[currentSort.col]) || 0;
+                            if (currentSort.dir === 'asc') return valA - valB; return valB - valA; 
+                        });
+                    } else {
+                        gData.sort((a,b) => {
+                            const timeA = a.MoveTimestamp || 0; const timeB = b.MoveTimestamp || 0;
+                            if(timeA !== timeB) return timeB - timeA;
+                            return b['Qty CCT'] - a['Qty CCT'];
+                        });
+                    }
+                    
+                    const sumCct = Math.round(gData.reduce((s,r) => s + r['Qty CCT'], 0));
+                    
+                    let trHtml = '';
+                    gData.forEach(row => {
+                        const isLocked = row.UserLocked; 
+                        const isModified = row.OriginalShift !== null && row.OriginalShift !== row.Shift && row.Shift !== null;
+                        
+                        let trBg = 'hover:bg-white/80';
+                        if (selectedRowId === row.id) trBg = 'bg-blue-100/60 border-l-4 border-l-blue-500 shadow-sm';
+                        else if (isLocked) trBg = 'row-locked hover:bg-emerald-100/60'; 
+                        else if (isModified) trBg = 'row-moved hover:bg-yellow-200/60';
+                        
+                        const lockIcon = isLocked ? `lock` : `unlock`; const lockClass = isLocked ? 'bg-emerald-100 border-emerald-300 text-emerald-800' : 'bg-white text-slate-400 hover:text-primary-500';
+                        const lotBadge = row.Lot ? `<span class="text-[9px] text-primary-600 font-black ml-0.5">${row.Lot}</span>` : '';
+                        const splitBtnHtml = row.Qty > 50 ? `<button onclick="event.stopPropagation(); splitAssy(${row.id})" class="text-primary-500 hover:text-white hover:bg-primary-500 bg-white border border-primary-200 shadow-sm transition-transform hover:scale-110 p-0.5 rounded mr-1 cursor-pointer" title="Pecah Lot"><i data-lucide="scissors" class="w-3 h-3"></i></button>` : '';
+
+                        let remarkVal = row.Remarks || ''; let safeRemarkVal = remarkVal.replace(/'/g, "\\'");
+
+                        trHtml += `
+                            <tr class="${trBg} group/row border-b border-white/50 last:border-0 transition-all cursor-pointer" onclick="selectRow(${row.id})">
+                                <td class="px-2 py-1.5 font-bold text-slate-500 text-[10px] truncate max-w-[70px]" title="${row.Customer}">${row.Customer}</td>
+                                <td class="px-2 py-1.5 relative">
+                                    <div class="font-black text-slate-700 text-[10px] cursor-help hover:text-primary-600 flex items-center gap-1 w-max"
+                                         onmouseenter="showHoverHistory(event, '${row.Assy}')" onmouseleave="hideHoverHistory()"
+                                         ondblclick="event.stopPropagation(); showAssyHistory('${row.Assy}')" oncontextmenu="showContextMenu(event, ${row.id})">
+                                        ${row.Assy}
+                                        <button onclick="event.stopPropagation(); copyToClipboard('${row.Assy}', this)" class="text-slate-400 hover:text-primary-600 bg-white border border-slate-200 p-0.5 rounded opacity-0 group-hover/row:opacity-100 transition-all shadow-sm cursor-pointer" title="Salin"><i data-lucide="copy" class="w-3 h-3"></i></button>
+                                    </div>
+                                </td>
+                                <td class="px-2 py-1.5 font-bold text-slate-500 text-[10px]">${row.WP}</td>
+                                <td class="px-1 py-1.5 text-right font-bold text-slate-400 text-[10px] whitespace-nowrap">${row.CCT}</td>
+                                <td class="px-1 py-1.5 text-right font-black text-slate-600 text-[10px] whitespace-nowrap flex items-center justify-end">
+                                    ${splitBtnHtml} ${row.Qty} ${lotBadge}
+                                </td>
+                                <td class="px-2 py-1.5 text-right font-black ${col.text} text-[10px]">${Math.round(row['Qty CCT']).toLocaleString('id-ID')}</td>
+                                <td class="px-1.5 py-1.5 text-center align-middle">
+                                    <div class="flex gap-1 items-center justify-center opacity-0 group-hover/row:opacity-100 transition-opacity">
+                                        <button onclick="event.stopPropagation(); toggleFinalShift(${row.id})" class="p-1 bg-white hover:bg-primary-50 text-slate-500 hover:text-primary-600 rounded border border-slate-200 shadow-sm cursor-pointer" title="Tukar Shift"><i data-lucide="arrow-left-right" class="w-3 h-3"></i></button>
+                                        <button onclick="event.stopPropagation(); toggleLock(${row.id})" class="p-1 border ${lockClass} rounded shadow-sm transition-colors cursor-pointer" title="Lock Shift"><i data-lucide="${lockIcon}" class="w-3 h-3"></i></button>
+                                        <button onclick="event.stopPropagation(); unassignTeam(${row.id})" class="p-1 bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white rounded border border-rose-100 shadow-sm cursor-pointer" title="Keluarkan ke Main Pool"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                    </div>
+                                </td>
+                                <td class="px-1.5 py-1.5 align-top w-[60px]" onmouseenter="showRemarkTooltip(event, '${safeRemarkVal}')" onmouseleave="hideRemarkTooltip()">
+                                    <input type="text" value="${remarkVal}" onclick="event.stopPropagation();" onchange="updateRemark(${row.id}, this.value)" class="w-full text-[9px] p-1 border border-white bg-white/50 rounded focus:border-primary-300 font-bold text-slate-600 shadow-inner" placeholder="...">
+                                </td>
+                            </tr>
+                        `;
+                    });
+                    if (gData.length === 0) trHtml = `<tr><td colspan="8" class="p-6 text-center text-slate-300 text-[10px] font-bold uppercase tracking-widest">Kosong</td></tr>`;
+
+                    const shiftIcon = shiftName === 'A' ? 'sun' : 'moon-star';
+                    const shiftIconColor = shiftName === 'A' ? 'text-blue-500' : 'text-orange-500';
+                    const fCustVal = gridFilters[cat]?.[shiftName]?.Customer || '';
+                    const fAssyVal = gridFilters[cat]?.[shiftName]?.Assy || '';
+                    const fWpVal   = gridFilters[cat]?.[shiftName]?.WP || '';
+
+                    gridHtml += `
+                        <div class="glass-panel w-[640px] shrink-0 rounded-3xl flex flex-col border border-white shadow hover:shadow-lg transition-all duration-300 h-full">
+                            <div class="${isCatLocked ? 'bg-emerald-100/50' : col.bg} px-4 py-3 border-b border-white rounded-t-3xl shrink-0 flex justify-between items-center">
+                                <div class="flex items-center gap-2">
+                                    <i data-lucide="${shiftIcon}" class="w-5 h-5 ${shiftIconColor}"></i>
+                                    <h3 class="font-black ${col.text} text-sm">Shift ${shiftName}</h3>
+                                    <span class="bg-white/80 ${col.text} px-2 py-0.5 rounded text-[9px] font-black tracking-wider shadow-sm border border-white ml-2">${cat}</span>
+                                </div>
+                                <div class="text-right flex gap-1.5">
+                                    <div class="text-[10px] font-black bg-white px-2.5 py-1 rounded-lg border border-white shadow-sm ${col.text} flex items-center gap-1"><i data-lucide="hash" class="w-3 h-3"></i> ${gData.length} Assy</div>
+                                    <div class="text-[10px] font-black bg-white px-2.5 py-1 rounded-lg border border-white shadow-sm ${col.text}">${sumCct.toLocaleString('id-ID')} CCT</div>
+                                </div>
+                            </div>
+                            <div class="flex-1 overflow-auto custom-scrollbar p-2 bg-white/30">
+                                <table class="w-full text-left">
+                                    <thead class="sticky top-0 z-10 bg-white/95 backdrop-blur-xl shadow-sm rounded-lg">
+                                        <tr>
+                                            <th class="px-2 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest rounded-tl-lg align-top">
+                                                <div class="mb-1 text-[9px]">Cust</div>
+                                                <input type="text" data-cat="${cat}" data-shift="${shiftName}" data-key="Customer" value="${fCustVal}" oninput="updateGridFilter(this)" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="px-2 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest align-top">
+                                                <div class="mb-1 text-[9px]">Assy</div>
+                                                <input type="text" data-cat="${cat}" data-shift="${shiftName}" data-key="Assy" value="${fAssyVal}" oninput="updateGridFilter(this)" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="px-2 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest align-top w-[70px]">
+                                                <div class="mb-1 text-[9px]">WP</div>
+                                                <input type="text" data-cat="${cat}" data-shift="${shiftName}" data-key="WP" value="${fWpVal}" oninput="updateGridFilter(this)" class="w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                            </th>
+                                            <th class="px-1 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right align-top w-[40px]">
+                                                <div class="mt-4 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1" onclick="toggleSort('CCT')">
+                                                    CCT <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="px-1 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right align-top w-[45px]">
+                                                <div class="mt-4 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1" onclick="toggleSort('Qty')">
+                                                    Qty <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty"></i>
+                                                </div>
+                                            </th>
+                                            <th class="px-2 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right align-top w-[60px]">
+                                                <div class="mt-4 cursor-pointer group hover:text-primary-600 transition-colors flex justify-end items-center gap-1" onclick="toggleSort('Qty CCT')">
+                                                    Tot <i data-lucide="arrow-up-down" class="w-3 h-3 text-slate-300 sort-icon-Qty-CCT"></i>
+                                                </div>
+                                            </th>
+                                            <th class="px-1.5 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest text-center w-[75px] align-top"><div class="mt-4">Aksi</div></th>
+                                            <th class="px-1.5 py-1.5 text-[9px] font-black text-slate-400 uppercase tracking-widest w-[70px] rounded-tr-lg align-top"><div class="mt-4">Rmk</div></th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="divide-y divide-white text-[10px] text-slate-600 font-bold">${trHtml}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                gridHtml += `</div></div>`;
+            });
+            
+            grid.innerHTML = gridHtml;
+
+            ['CCT', 'Qty', 'Qty CCT'].forEach(col => {
+                const className = `sort-icon-${col.replace(' ', '-')}`;
+                document.querySelectorAll(`.${className}`).forEach(el => {
+                    if(currentSort.col === col) { el.setAttribute('data-lucide', currentSort.dir === 'desc' ? 'arrow-down-wide-narrow' : 'arrow-up-narrow-wide'); el.classList.add('text-primary-600'); el.classList.remove('text-slate-300'); } 
+                    else { el.setAttribute('data-lucide', 'arrow-up-down'); el.classList.remove('text-primary-600'); el.classList.add('text-slate-300'); }
+                });
+            });
+
+            if(typeof lucide !== 'undefined') lucide.createIcons();
+        }
+
+        function toggleFinalShift(id) {
+            const idx = processedResults.findIndex(r => r.id === id);
+            if(idx > -1) { 
+                processedResults[idx].Shift = processedResults[idx].Shift === 'A' ? 'B' : 'A'; 
+                processedResults[idx].MoveTimestamp = Date.now();
+                pushHistory(); savePendingState(); renderWorkspaceDOM(); 
+            }
+        }
+
+        function toggleLock(id) {
+            const idx = processedResults.findIndex(r => r.id === id);
+            if(idx > -1) { processedResults[idx].UserLocked = !processedResults[idx].UserLocked; pushHistory(); savePendingState(); renderWorkspaceDOM(); }
+        }
+
+        function updateRemark(id, val) {
+            const idx = processedResults.findIndex(r => r.id === id);
+            if(idx > -1) { processedResults[idx].Remarks = val; pushHistory(); savePendingState(); }
+        }
+
+        function toggleCategoryLock(cat) {
+            categoryLocks[cat] = !categoryLocks[cat]; pushHistory(); savePendingState(); renderWorkspaceDOM();
+        }
+
+        function showContextMenu(e, id) {
+            e.preventDefault();
+            contextMenuTargetId = id; const menu = document.getElementById('categoryContextMenu'); menu.classList.remove('hidden');
+            let x = e.clientX; let y = e.clientY; const rect = menu.getBoundingClientRect();
+            if (y + rect.height > window.innerHeight) y = e.clientY - rect.height; 
+            if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 10; 
+            menu.style.top = `${y}px`; menu.style.left = `${x}px`;
+        }
+
+        function changeAssyCategory(newCat) {
+            if (contextMenuTargetId !== null) {
+                const idx = processedResults.findIndex(r => r.id === contextMenuTargetId);
+                if (idx > -1) { processedResults[idx].ManualCategory = newCat; processedResults[idx].Category = newCat; pushHistory(); savePendingState(); buildFilterPanel(); renderWorkspaceDOM(); }
+            }
+        }
+
+        function openTeamMenu(e, rowId, category) {
+            e.stopPropagation();
+            const menu = document.getElementById('teamSelectorMenu'); const options = document.getElementById('teamSelectorOptions');
+            const row = processedResults.find(r => r.id === rowId); const currentShift = row ? row.Shift : null;
+            let html = '';
+            ['A', 'B'].forEach(s => {
+                if (s !== currentShift) html += `<button onclick="assignTeam(${rowId}, '${s}')" class="w-full text-left px-4 py-2.5 hover:bg-primary-50 hover:text-primary-600 text-slate-700 font-black text-[11px] transition-colors border-b border-primary-50 last:border-0 flex items-center gap-2 cursor-pointer"><i data-lucide="arrow-right-circle" class="w-3 h-3 text-slate-300"></i> Set ke Shift ${s}</button>`;
+            });
+            options.innerHTML = html; menu.classList.remove('hidden');
+            let x = e.clientX + 10; let y = e.clientY + 10; const rect = menu.getBoundingClientRect();
+            if (y + rect.height > window.innerHeight) y = e.clientY - rect.height; 
+            if (x + rect.width > window.innerWidth) x = window.innerWidth - rect.width - 10; 
+            menu.style.top = `${y}px`; menu.style.left = `${x}px`;
+            if(typeof lucide !== 'undefined') lucide.createIcons({root: options});
+        }
+
+        function assignTeam(rowId, shiftName) {
+            const idx = processedResults.findIndex(r => r.id === rowId);
+            if(idx > -1) { 
+                const isFromPool = processedResults[idx].OriginalShift === null;
+                processedResults[idx].Shift = shiftName; 
+                if(isFromPool) processedResults[idx].OriginalShift = shiftName;
+                processedResults[idx].MoveTimestamp = Date.now();
+                document.getElementById('teamSelectorMenu').classList.add('hidden'); 
+                pushHistory(); savePendingState(); renderWorkspaceDOM(); 
+            }
+        }
+
+        function unassignTeam(rowId) {
+            const idx = processedResults.findIndex(r => r.id === rowId);
+            if(idx > -1) { 
+                processedResults[idx].Shift = null; 
+                processedResults[idx].OriginalShift = null;
+                processedResults[idx].UserLocked = false; 
+                processedResults[idx].MoveTimestamp = Date.now();
+                pushHistory(); savePendingState(); renderWorkspaceDOM(); 
+            }
+        }
+
+        document.addEventListener('click', e => {
+            const menuTeam = document.getElementById('teamSelectorMenu'); if (menuTeam && !menuTeam.contains(e.target)) menuTeam.classList.add('hidden');
+            const menuCat = document.getElementById('categoryContextMenu'); if (menuCat && !menuCat.contains(e.target)) menuCat.classList.add('hidden');
+        });
+
+        function copyToClipboard(text, btnElement) {
+            const textArea = document.createElement("textarea"); textArea.value = text;
+            textArea.style.position = "fixed"; textArea.style.left = "-999999px"; textArea.style.top = "-999999px";
+            document.body.appendChild(textArea); textArea.focus(); textArea.select();
+            try {
+                document.execCommand('copy');
+                if (btnElement) {
+                    const icon = btnElement.querySelector('i');
+                    if (icon) {
+                        const originalIcon = icon.getAttribute('data-lucide'); const originalClasses = icon.className;
+                        icon.setAttribute('data-lucide', 'check'); icon.className = 'w-3 h-3 text-emerald-500'; 
+                        if(typeof lucide !== 'undefined') lucide.createIcons({ root: btnElement });
+                        setTimeout(() => { icon.setAttribute('data-lucide', originalIcon); icon.className = originalClasses; if(typeof lucide !== 'undefined') lucide.createIcons({ root: btnElement }); }, 1200);
+                    }
+                }
+            } catch (err) {}
+            document.body.removeChild(textArea);
+        }
+
+        // TAB SAVED RESULTS LOGIC
+        function setSavedFilter(cat) {
+            currentSavedFilter = cat;
+            const buttons = document.querySelectorAll('.saved-filter-btn');
+            buttons.forEach(b => { b.classList.remove('active', 'bg-slate-700', 'text-white'); b.classList.add('bg-white/60', 'text-slate-500'); });
+            const activeBtn = Array.from(buttons).find(b => b.innerText.includes(cat === 'ALL' ? 'Semua' : cat));
+            if(activeBtn) { activeBtn.classList.remove('bg-white/60', 'text-slate-500'); activeBtn.classList.add('active', 'bg-slate-700', 'text-white'); }
+            renderSavedTab();
+        }
+
+        function updateSavedGlobalSearch(el) { globalSavedSearchStr = el.value.toLowerCase(); renderSavedTab(); }
+
+        function updateSavedGridFilter(el) {
+            const key = el.getAttribute('data-key'); savedGridFilters[key] = el.value.toLowerCase();
+            const cursorStart = el.selectionStart; const cursorEnd = el.selectionEnd;
+            renderSavedTab();
+            requestAnimationFrame(() => {
+                const newEl = document.querySelector(`.saved-input-filter[data-key="${key}"]`);
+                if(newEl) { newEl.focus(); newEl.setSelectionRange(cursorStart, cursorEnd); }
+            });
+        }
+
+        function renderSavedTab() {
+            const container = document.getElementById('saved-results-container');
+            if(!container) return;
+
+            const targets = [
+                { name: 'SMV (Gabungan Line 1 & 2)', match: ['SMV (Line 1)', 'SMV (Line 2)'], color: 'purple' },
+                { name: 'REG (Line 1)', match: ['REG (Line 1)'], color: 'blue' },
+                { name: 'REG (Line 2)', match: ['REG (Line 2)'], color: 'indigo' },
+                { name: 'SMC (Line 1)', match: ['SMC (Line 1)'], color: 'emerald' },
+                { name: 'SMC (Line 2)', match: ['SMC (Line 2)'], color: 'teal' },
+            ];
+
+            let html = '';
+            let globalFilteredData = processedResults.filter(r => r.Shift !== null);
+            
+            if (globalSavedSearchStr) globalFilteredData = globalFilteredData.filter(r => (r.Assy || '').toLowerCase().includes(globalSavedSearchStr));
+            if (savedGridFilters.Shift) globalFilteredData = globalFilteredData.filter(r => (r.Shift || '').toLowerCase().includes(savedGridFilters.Shift));
+            if (savedGridFilters.Category) globalFilteredData = globalFilteredData.filter(r => (r.Category || '').toLowerCase().includes(savedGridFilters.Category));
+            if (savedGridFilters.Customer) globalFilteredData = globalFilteredData.filter(r => (r.Customer || '').toLowerCase().includes(savedGridFilters.Customer));
+            if (savedGridFilters.Assy) globalFilteredData = globalFilteredData.filter(r => (r.Assy || '').toLowerCase().includes(savedGridFilters.Assy));
+            if (savedGridFilters.WP) globalFilteredData = globalFilteredData.filter(r => (r.WP || '').toLowerCase().includes(savedGridFilters.WP));
+
+            let totalQty = 0; let totalCCT = 0;
+
+            targets.forEach(t => {
+                if (currentSavedFilter === 'SMV' && !t.name.includes('SMV')) return;
+                if (currentSavedFilter !== 'ALL' && currentSavedFilter !== 'SMV' && currentSavedFilter !== t.match[0]) return;
+
+                let data = globalFilteredData.filter(r => t.match.includes(r.Category));
+                if(data.length === 0) return;
+
+                data.sort((a,b) => a.Shift.localeCompare(b.Shift) || b['Qty CCT'] - a['Qty CCT']);
+                
+                totalQty += data.length; totalCCT += data.reduce((s, r) => s + (r['Qty CCT'] || 0), 0);
+
+                let trs = data.map(r => `
+                    <tr class="border-b border-slate-100/50 hover:bg-white/60 transition-colors group">
+                        <td class="px-4 py-2 font-black text-center ${r.Shift==='A'?'text-blue-600':'text-orange-600'} bg-white/50">${r.Shift}</td>
+                        <td class="px-4 py-2 font-bold text-slate-500"><span class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-wider">${r.Category}</span></td>
+                        <td class="px-4 py-2 font-bold text-slate-500">${r.Customer}</td>
+                        <td class="px-4 py-2 font-black text-slate-800 flex items-center gap-1 w-max">
+                            ${r.Assy} <span class="text-[9px] text-primary-500 ml-1 font-black">${r.Lot||''}</span>
+                            <button onclick="copyToClipboard('${r.Assy}', this)" class="text-slate-400 hover:text-primary-600 bg-white border border-slate-200 p-0.5 rounded opacity-0 group-hover:opacity-100 transition-all shadow-sm cursor-pointer" title="Salin"><i data-lucide="copy" class="w-3 h-3"></i></button>
+                        </td>
+                        <td class="px-4 py-2 font-bold text-slate-500">${r.WP}</td>
+                        <td class="px-4 py-2 font-bold text-slate-400 text-right">${r.CCT}</td>
+                        <td class="px-4 py-2 font-black text-slate-600 text-right">${r.Qty}</td>
+                        <td class="px-4 py-2 font-black text-primary-600 text-right">${Math.round(r['Qty CCT']).toLocaleString('id-ID')}</td>
+                        <td class="px-4 py-2 text-[10px] text-slate-400 max-w-[150px] truncate" title="${r.Remarks||''}">${r.Remarks||'-'}</td>
+                    </tr>
+                `).join('');
+
+                html += `
+                    <div class="glass-panel p-5 rounded-[2rem] mb-6 shadow-sm border border-white">
+                        <h4 class="font-black text-${t.color}-700 text-sm mb-4 flex items-center gap-2 uppercase tracking-widest border-b border-slate-200/60 pb-3"><i data-lucide="table"></i> ${t.name}</h4>
+                        <div class="overflow-x-auto bg-white/40 rounded-2xl border border-white shadow-inner custom-scrollbar">
+                            <table class="w-full text-left text-[11px] whitespace-nowrap">
+                                <thead class="bg-white/80 sticky top-0 text-slate-500 shadow-sm">
+                                    <tr>
+                                        <th class="px-3 py-2 align-top text-center w-[60px] rounded-tl-2xl">
+                                            <div class="mb-1 text-[9px] tracking-widest uppercase">Shift</div>
+                                            <input type="text" data-key="Shift" oninput="updateSavedGridFilter(this)" value="${savedGridFilters.Shift || ''}" class="saved-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold text-center" placeholder="A/B">
+                                        </th>
+                                        <th class="px-3 py-2 align-top w-[140px]">
+                                            <div class="mb-1 text-[9px] tracking-widest uppercase">Kategori</div>
+                                            <input type="text" data-key="Category" oninput="updateSavedGridFilter(this)" value="${savedGridFilters.Category || ''}" class="saved-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                        </th>
+                                        <th class="px-3 py-2 align-top w-[140px]">
+                                            <div class="mb-1 text-[9px] tracking-widest uppercase">Customer</div>
+                                            <input type="text" data-key="Customer" oninput="updateSavedGridFilter(this)" value="${savedGridFilters.Customer || ''}" class="saved-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                        </th>
+                                        <th class="px-3 py-2 align-top">
+                                            <div class="mb-1 text-[9px] tracking-widest uppercase">Assy</div>
+                                            <input type="text" data-key="Assy" oninput="updateSavedGridFilter(this)" value="${savedGridFilters.Assy || ''}" class="saved-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                        </th>
+                                        <th class="px-3 py-2 align-top w-[90px]">
+                                            <div class="mb-1 text-[9px] tracking-widest uppercase">WP</div>
+                                            <input type="text" data-key="WP" oninput="updateSavedGridFilter(this)" value="${savedGridFilters.WP || ''}" class="saved-input-filter w-full text-[9px] p-1 border border-slate-200 rounded font-bold" placeholder="Cari...">
+                                        </th>
+                                        <th class="px-3 py-2 align-top text-right w-[60px]">
+                                            <div class="mt-4 text-[9px] tracking-widest uppercase">CCT</div>
+                                        </th>
+                                        <th class="px-3 py-2 align-top text-right w-[60px]">
+                                            <div class="mt-4 text-[9px] tracking-widest uppercase">Qty</div>
+                                        </th>
+                                        <th class="px-3 py-2 align-top text-right w-[80px]">
+                                            <div class="mt-4 text-[9px] tracking-widest uppercase">Tot CCT</div>
+                                        </th>
+                                        <th class="px-3 py-2 align-top rounded-tr-2xl">
+                                            <div class="mt-4 text-[9px] tracking-widest uppercase">Remarks</div>
+                                        </th>
+                                    </tr>
+                                </thead>
+                                <tbody>${trs}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            });
+
+            const countSavedEl = document.getElementById('saved-total-count');
+            const cctSavedEl = document.getElementById('saved-total-cct');
+            if (countSavedEl) countSavedEl.innerText = totalQty.toLocaleString('id-ID');
+            if (cctSavedEl) cctSavedEl.innerText = Math.round(totalCCT).toLocaleString('id-ID');
+
+            if(html === '') html = `<div class="text-center py-24 text-slate-400 font-bold"><i data-lucide="inbox" class="w-16 h-16 mx-auto mb-4 opacity-50 text-slate-300"></i> Tidak ada data alokasi yang sesuai dengan filter.</div>`;
+
+            container.innerHTML = html;
+            if(typeof lucide !== 'undefined') lucide.createIcons({root: container});
+        }
+
+        // EXPORT & FREEZE
+        function exportAllCategories() {
+            if (processedResults.filter(r => r.Shift !== null).length === 0) return showMsg('Kosong', 'Tidak ada data teralokasi.', 'info');
+            try {
+                const wb = XLSX.utils.book_new();
+                
+                // Kelompok sheet sesuai format standar: SMV (Gabungan Line 1 & 2), REG (Line 1), REG (Line 2), SMC (Line 1), SMC (Line 2)
+                const exportSheets = [
+                    { sheetName: 'SMV', match: ['SMV (Line 1)', 'SMV (Line 2)'] },
+                    { sheetName: 'REG (Line 1)', match: ['REG (Line 1)'] },
+                    { sheetName: 'REG (Line 2)', match: ['REG (Line 2)'] },
+                    { sheetName: 'SMC (Line 1)', match: ['SMC (Line 1)'] },
+                    { sheetName: 'SMC (Line 2)', match: ['SMC (Line 2)'] }
+                ];
+
+                const now = new Date();
+                const pad = n => String(n).padStart(2, '0');
+                const printedStr = `Printed : ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} - ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())} | 0101120070001230137`;
+
+                let sheetsAdded = 0;
+
+                exportSheets.forEach(group => {
+                    if (currentWorkspaceFilter !== 'ALL' && !group.match.includes(currentWorkspaceFilter)) return;
+
+                    let catData = processedResults.filter(r => group.match.includes(r.Category) && r.Shift !== null);
+                    if (catData.length === 0) return;
+
+                    // Urutkan berdasarkan NO / urutan asli atau Assy
+                    let sortedData = [...catData].sort((a, b) => {
+                        const noA = parseFloat(a.NO) || a.id;
+                        const noB = parseFloat(b.NO) || b.id;
+                        return noA - noB;
+                    });
+
+                    // Hitung ringkasan CCT & PCS untuk baris header 5, 6, 7
+                    let totalQtyPcs = 0;
+                    let totalPpPcs = 0;
+                    let totalQtyCct = 0;
+                    let totalPpCct = 0;
+                    let minPeriode = '202606';
+                    let maxPeriode = '202612';
+
+                    const periodes = sortedData.map(r => String(r.Periode || '').trim()).filter(Boolean).sort();
+                    if (periodes.length > 0) {
+                        minPeriode = periodes[0];
+                        maxPeriode = periodes[periodes.length - 1];
+                    }
+
+                    sortedData.forEach(r => {
+                        const q = parseFloat(r.Qty) || 0;
+                        const p = parseFloat(r.PP) || q;
+                        const qc = parseFloat(r['Qty CCT']) || 0;
+                        const pc = parseFloat(r['PP CCT']) || qc;
+                        totalQtyPcs += q;
+                        totalPpPcs += p;
+                        totalQtyCct += qc;
+                        totalPpCct += pc;
+                    });
+
+                    const halfQtyCct = Math.round(totalQtyCct / 2);
+                    const halfPpCct = Math.round(totalPpCct / 2);
+
+                    // 8 Baris Header Persis Format Report Detail WIP (Open) (25 Kolom: A s/d Y)
+                    const aoa = [
+                        ['Report Detail WIP (Open)', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'CND 3', 'OVERDUE WIP TOP URGENT', '', ''],
+                        [`Periode : ${minPeriode} to ${maxPeriode}`, '', '', 'WP : -All-', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'CND 2', 'WP 09-11', 'WP 10-11', ''],
+                        ['Line : -ALL-', '', '', 'Assy : -ALL-', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'TARGET RFG', '08/Dec', '14/Dec', ''],
+                        ['Customer : -ALL-', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', '', 'CND 0', '', '', ''],
+                        [printedStr, '', '', '', '', '', ` ${halfQtyCct.toLocaleString('en-US')} `, ` ${halfPpCct.toLocaleString('en-US')} `, '', '', '', '', '', '', '', '', '', '', '', '', '', 'STD STWC', `WP 02-12 MAKS  ${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()}`, '', ''],
+                        ['', '', '', '', '', ' CCT ', ` ${Math.round(totalQtyCct).toLocaleString('en-US')} `, ` ${Math.round(totalPpCct).toLocaleString('en-US')} `, '#REF!', '#REF!', '#REF!', '#REF!', '#REF!', '#REF!', '', '', '', '', '', '', '', '', '', '', ''],
+                        ['', '', '', '', '', ' PCS ', ` ${Math.round(totalQtyPcs).toLocaleString('en-US')} `, ` ${Math.round(totalPpPcs).toLocaleString('en-US')} `, ' - ', ' - ', ' - ', ' - ', ' - ', ` ${Math.round(totalQtyPcs).toLocaleString('en-US')} `, '', '', '', '', '', '', '', '', '', '', ''],
+                        ['NO', 'CUSTOMER', 'ASSY', 'CCT', 'PERIODE', 'WP', ' QTY ', ' PP ', ' H ', ' A ', ' VCP ', ' AFTER VCP ', ' RFG ', ' TOTAL ', ' CND ', ' QTY CCT ', ' PP CCT ', '', '', 'JENIS MATERIAL', '', '', '', '', '']
+                    ];
+
+                    sortedData.forEach((row, idx) => {
+                        const qtyNum = parseFloat(row.Qty) || 0;
+                        const ppNum = parseFloat(row.PP) || qtyNum;
+                        const cctNum = parseFloat(row.CCT) || 0;
+                        const qtyCctNum = Math.round(parseFloat(row['Qty CCT']) || (qtyNum * cctNum));
+                        const ppCctNum = Math.round(parseFloat(row['PP CCT']) || (ppNum * cctNum));
+                        
+                        // Kolom R (index 17) = Shift Utama / Awal, Kolom S (index 18) = Shift Perubahan (jika dipindah) atau Remarks
+                        const col17Shift = (row.OriginalShift && row.OriginalShift !== row.Shift) ? row.OriginalShift : (row.Shift || '');
+                        const col18Shift = (row.OriginalShift && row.OriginalShift !== row.Shift) ? row.Shift : (row.Remarks ? row.Remarks : '');
+                        const jenisMat = row['JENIS MATERIAL'] || '-';
+                        const assyDisplay = row.Lot ? `${row.Assy} (Lot ${row.Lot})` : row.Assy;
+
+                        aoa.push([
+                            row.NO !== undefined ? row.NO : (idx + 1),
+                            row.Customer || '',
+                            assyDisplay || '',
+                            cctNum,
+                            row.Periode || '202612',
+                            row.WP || '',
+                            qtyNum,
+                            ppNum,
+                            row.H !== undefined ? row.H : ' - ',
+                            row.A !== undefined ? row.A : ' - ',
+                            row.VCP !== undefined ? row.VCP : ' - ',
+                            row['AFTER VCP'] !== undefined ? row['AFTER VCP'] : ' - ',
+                            row.RFG !== undefined ? row.RFG : ' - ',
+                            row.TOTAL !== undefined ? row.TOTAL : qtyNum,
+                            row.CND !== undefined ? row.CND : 1,
+                            qtyCctNum,
+                            ppCctNum,
+                            col17Shift,
+                            col18Shift,
+                            jenisMat,
+                            row.Remarks || '',
+                            '',
+                            '',
+                            '',
+                            ''
+                        ]);
+                    });
+
+                    const ws = XLSX.utils.aoa_to_sheet(aoa);
+                    ws['!cols'] = [
+                        { wch: 7 },  // NO
+                        { wch: 14 }, // CUSTOMER
+                        { wch: 22 }, // ASSY
+                        { wch: 7 },  // CCT
+                        { wch: 10 }, // PERIODE
+                        { wch: 9 },  // WP
+                        { wch: 8 },  // QTY
+                        { wch: 8 },  // PP
+                        { wch: 6 },  // H
+                        { wch: 6 },  // A
+                        { wch: 6 },  // VCP
+                        { wch: 11 }, // AFTER VCP
+                        { wch: 6 },  // RFG
+                        { wch: 8 },  // TOTAL
+                        { wch: 6 },  // CND
+                        { wch: 10 }, // QTY CCT
+                        { wch: 10 }, // PP CCT
+                        { wch: 6 },  // SHIFT 1 (Kolom R)
+                        { wch: 6 },  // SHIFT 2 (Kolom S)
+                        { wch: 15 }, // JENIS MATERIAL (Kolom T)
+                        { wch: 18 }, // REMARKS / EXTRA
+                        { wch: 12 }, // CND INFO
+                        { wch: 24 }, // CND DESC 1
+                        { wch: 12 }, // CND DESC 2
+                        { wch: 6 }
+                    ];
+
+                    XLSX.utils.book_append_sheet(wb, ws, group.sheetName.replace(/[/\\?*\[\]]/g, '-').substring(0, 31));
+                    sheetsAdded++;
+                });
+
+                if (sheetsAdded === 0) return showMsg('Kosong', 'Tidak ada data teralokasi pada kategori yang dipilih.', 'info');
+                XLSX.writeFile(wb, `Report_Detail_WIP_ShiftPlanner.xlsx`);
+            } catch (err) {
+                console.error(err);
+                showMsg('Error', 'Gagal mengekspor data.', 'error');
+            }
+        }
+
+        function freezeHistory() {
+            if (processedResults.length === 0) return showMsg('Kosong', 'Tidak ada data untuk dibekukan.', 'warning');
+            Swal.fire({
+                title: 'Bekukan ke History?', heightAuto: false,
+                html: '<span class="text-sm font-semibold text-slate-500">Hasil dari Workspace ini akan disimpan sebagai referensi Control OS hari esok.</span>',
+                showCancelButton: true, confirmButtonColor: 'var(--color-primary-500)', confirmButtonText: 'Bekukan',
+                customClass:{ popup: 'rounded-[2rem] border border-white bg-white/90 backdrop-blur-xl', title: 'font-black text-slate-800' }
+            }).then(async (result) => {
+                if (result.isConfirmed) {
+                    const dateStr = new Date().toLocaleDateString('id-ID');
+                    const newSmvHistory = [], newRegHistory = [];
+                    
+                    processedResults.filter(r => r.Shift !== null).forEach(r => {
+                        const historyObj = { 'Customer': r.Customer, 'Assy': r.Assy, 'PP': r.PP, 'CCT': r.CCT, 'WP': r.WP, 'Qty': r.Qty, 'Qty CCT': r['Qty CCT'], 'Shift': r.Shift, 'Tanggal': dateStr, 'Description': r.Remarks || `Auto Freeze` };
+                        if(r.Category.includes('SMV')) newSmvHistory.push(historyObj); else newRegHistory.push(historyObj);
+                    });
+                    
+                    if(newSmvHistory.length > 0) { dbSmvDataRaw = dbSmvDataRaw.concat(newSmvHistory); await idbPut(storeOS_SMV, 'master_os_smv', dbSmvDataRaw); }
+                    if(newRegHistory.length > 0) { dbDataRaw = dbDataRaw.concat(newRegHistory); await idbPut(storeOS, 'master_os', dbDataRaw); }
+                    
+                    renderHistoryTab(); await idbDelete(storePending, 'current_wip'); 
+                    Swal.fire({title:'Tersimpan!', text:'Data OS dibekukan.', icon:'success', heightAuto: false, customClass:{ popup: 'rounded-3xl border border-white' }});
+                }
+            });
+        }
+
+        // PECAH LOT ASSY
+        function splitAssy(id) {
+            const targetIdx = processedResults.findIndex(r => r.id === id);
+            if (targetIdx === -1) return;
+
+            const row = processedResults[targetIdx];
+            const currentQty = parseInt(row.Qty) || 0;
+            const cctPerUnit = parseFloat(row.CCT) || 0; 
+
+            if (currentQty <= 50) {
+                Swal.fire({ icon: 'error', title: 'Tidak Valid', text: 'Kuantitas harus di atas 50 untuk dipecah.', heightAuto: false, customClass: { popup: 'rounded-2xl border border-white bg-white/95 backdrop-blur-xl shadow-2xl' } });
+                return;
+            }
+
+            let splits = []; let sisa = currentQty;
+
+            const renderSplitUI = () => {
+                const sisaEl = document.getElementById('swal-sisa-qty');
+                if(sisaEl) sisaEl.innerText = sisa;
+                const listEl = document.getElementById('split-list-container');
+                if(listEl) {
+                    if(splits.length === 0) listEl.innerHTML = `<span class="text-slate-400 italic text-xs mt-1 font-bold">Belum ada pecahan...</span>`;
+                    else {
+                        listEl.innerHTML = splits.map((s,i) => `<span class="bg-primary-50 border border-primary-200 text-primary-700 px-3 py-1.5 rounded-xl text-[11px] font-black shadow-sm flex items-center gap-1 animate-fade-in"><i data-lucide="package" class="w-3.5 h-3.5"></i> Lot ${String.fromCharCode(65+i)}: ${s}</span>`).join('');
+                        if(typeof lucide !== 'undefined') lucide.createIcons({root: listEl});
+                    }
+                }
+            };
+
+            const addSplit = (val) => {
+                if (sisa <= 0) return;
+                let toAdd = val > sisa ? sisa : val;
+                if (toAdd > 0) { splits.push(toAdd); sisa -= toAdd; renderSplitUI(); }
+            };
+
+            Swal.fire({
+                title: `<div class="text-xl font-black text-slate-800">Pecah Lot Assy</div><div class="text-sm font-bold text-primary-500 mt-1">${row.Assy}</div>`,
+                html: `
+                    <div class="text-sm text-slate-500 mb-5 flex justify-center gap-6 bg-slate-50 py-3 rounded-2xl border border-slate-100 shadow-inner">
+                        <div class="flex flex-col items-center"><span class="text-[9px] uppercase tracking-widest font-bold text-slate-400 mb-0.5">Total Qty</span><span class="font-black text-slate-800 text-xl">${currentQty}</span></div>
+                        <div class="w-px bg-slate-200"></div>
+                        <div class="flex flex-col items-center"><span class="text-[9px] uppercase tracking-widest font-bold text-slate-400 mb-0.5">CCT/Unit</span><span class="font-black text-slate-800 text-xl">${cctPerUnit}</span></div>
+                        <div class="w-px bg-slate-200"></div>
+                        <div class="flex flex-col items-center"><span class="text-[9px] uppercase tracking-widest font-bold text-primary-400 mb-0.5">Sisa Qty</span><span id="swal-sisa-qty" class="font-black text-primary-600 text-xl">${sisa}</span></div>
+                    </div>
+                    
+                    <div class="flex gap-2 mb-3">
+                        <button id="btn-add-50" class="flex-1 py-2 bg-white text-primary-600 font-black rounded-xl border border-primary-200 hover:bg-primary-50 shadow-sm transition-all text-xs active:scale-95 cursor-pointer">+ 50</button>
+                        <button id="btn-add-60" class="flex-1 py-2 bg-white text-primary-600 font-black rounded-xl border border-primary-200 hover:bg-primary-50 shadow-sm transition-all text-xs active:scale-95 cursor-pointer">+ 60</button>
+                        <button id="btn-add-100" class="flex-1 py-2 bg-white text-primary-600 font-black rounded-xl border border-primary-200 hover:bg-primary-50 shadow-sm transition-all text-xs active:scale-95 cursor-pointer">+ 100</button>
+                    </div>
+                    
+                    <div class="flex gap-2 mb-4">
+                        <input type="number" id="manual-split-input" class="flex-1 px-4 py-2 border-2 border-slate-100 rounded-xl focus:border-primary-400 focus:bg-white bg-slate-50 outline-none font-black text-slate-700 text-sm shadow-inner transition-colors" placeholder="Angka Kustom...">
+                        <button id="btn-add-custom" class="px-5 bg-slate-700 hover:bg-slate-800 text-white font-black rounded-xl shadow-md transition-all text-xs flex items-center gap-1.5 active:scale-95 cursor-pointer"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Tambah</button>
+                        <button id="btn-reset-split" class="px-3 bg-rose-50 text-rose-500 hover:bg-rose-100 font-black rounded-xl border border-rose-100 shadow-sm transition-all text-xs flex items-center justify-center active:scale-95 cursor-pointer" title="Reset Pemecahan"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                    </div>
+                    
+                    <div id="split-list-container" class="flex flex-wrap gap-2 justify-center p-4 border-2 border-dashed border-slate-200 rounded-2xl bg-slate-50/50 min-h-[75px] items-center">
+                        <span class="text-slate-400 italic text-xs mt-1 font-bold">Belum ada pecahan...</span>
+                    </div>
+                `,
+                showCancelButton: true, confirmButtonColor: 'var(--color-primary-500)', confirmButtonText: 'Eksekusi Pecah', cancelButtonText: 'Batal',
+                width: '450px', heightAuto: false, customClass: { popup: 'rounded-[2rem] border border-white bg-white/95 backdrop-blur-xl shadow-2xl' },
+                didOpen: () => {
+                    if(typeof lucide !== 'undefined') lucide.createIcons();
+                    document.getElementById('btn-add-50').addEventListener('click', () => addSplit(50));
+                    document.getElementById('btn-add-60').addEventListener('click', () => addSplit(60));
+                    document.getElementById('btn-add-100').addEventListener('click', () => addSplit(100));
+                    document.getElementById('btn-add-custom').addEventListener('click', () => {
+                        let val = parseInt(document.getElementById('manual-split-input').value);
+                        if(val && val > 0) { addSplit(val); document.getElementById('manual-split-input').value = ''; }
+                    });
+                    document.getElementById('btn-reset-split').addEventListener('click', () => { splits = []; sisa = currentQty; renderSplitUI(); });
+                },
+                preConfirm: () => {
+                    if (splits.length === 0) { Swal.showValidationMessage('Silakan masukkan minimal 1 angka pemecahan!'); return false; }
+                    return splits;
+                }
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    const chosenSplits = result.value;
+                    const currentSisa = currentQty - chosenSplits.reduce((a,b)=>a+b, 0);
+                    let finalSplits = [...chosenSplits];
+                    if (currentSisa > 0) finalSplits.push(currentSisa);
+                    if (finalSplits.length <= 1) return; 
+
+                    let baseLot = row.Lot ? row.Lot : '';
+                    let startingCharCode = baseLot ? baseLot.charCodeAt(0) : 65; 
+
+                    row.Qty = finalSplits[0];
+                    row.Lot = String.fromCharCode(startingCharCode);
+                    row['Qty CCT'] = Math.round((finalSplits[0] * cctPerUnit) * 100) / 100;
+                    row.MoveTimestamp = Date.now();
+
+                    let rowsToInsert = [];
+                    let previousShift = row.Shift || null; 
+
+                    for (let i = 1; i < finalSplits.length; i++) {
+                        let newRow = JSON.parse(JSON.stringify(row)); 
+                        newRow.id = Date.now() + i; 
+                        newRow.Qty = finalSplits[i];
+                        newRow.Lot = String.fromCharCode(startingCharCode + i);
+                        newRow['Qty CCT'] = Math.round((finalSplits[i] * cctPerUnit) * 100) / 100;
+                        newRow.Shift = previousShift === null ? null : (previousShift === 'A' ? 'B' : 'A');
+                        previousShift = newRow.Shift;
+                        newRow.UserLocked = false; newRow.Remarks = ''; 
+                        newRow.MoveTimestamp = Date.now() + i;
+                        rowsToInsert.push(newRow);
+                    }
+
+                    processedResults.splice(targetIdx + 1, 0, ...rowsToInsert);
+                    pushHistory(); savePendingState(); renderWorkspaceDOM();
+                    Swal.fire({toast: true, position: 'top-end', icon: 'success', title: 'Lot Berhasil Dipecah!', showConfirmButton: false, timer: 2000, customClass: { popup: 'rounded-2xl border border-white bg-white/90 backdrop-blur-xl shadow-xl' }});
+                }
+            });
+        }
+    </script>
+</body>
+</html>

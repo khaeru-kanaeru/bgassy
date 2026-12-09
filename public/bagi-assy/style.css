@@ -1,0 +1,182 @@
+/* =====================================================================
+ * PEMBAGI ASSY TERPADU - STYLESHEET (style.css)
+ * ===================================================================== */
+
+/* TEMA PINK PASTEL */
+:root[data-theme="pink"] {
+    --color-primary-50: #fdf2f8;
+    --color-primary-100: #fce7f3;
+    --color-primary-200: #fbcfe8;
+    --color-primary-300: #f9a8d4;
+    --color-primary-400: #f472b6;
+    --color-primary-500: #ec4899;
+    --color-primary-600: #db2777;
+    --color-primary-700: #be185d;
+    --color-primary-800: #9d174d;
+    --color-primary-900: #831843;
+}
+
+/* TEMA PURPLE LAVENDER */
+:root[data-theme="purple"] {
+    --color-primary-50: #faf5ff;
+    --color-primary-100: #f3e8ff;
+    --color-primary-200: #e9d5ff;
+    --color-primary-300: #d8b4fe;
+    --color-primary-400: #c084fc;
+    --color-primary-500: #a855f7;
+    --color-primary-600: #9333ea;
+    --color-primary-700: #7e22ce;
+    --color-primary-800: #6b21a8;
+    --color-primary-900: #581c87;
+}
+
+/* TEMA ROSE */
+:root[data-theme="rose"] {
+    --color-primary-50: #fff1f2;
+    --color-primary-100: #ffe4e6;
+    --color-primary-200: #fecdd3;
+    --color-primary-300: #fda4af;
+    --color-primary-400: #fb7185;
+    --color-primary-500: #f43f5e;
+    --color-primary-600: #e11d48;
+    --color-primary-700: #be123c;
+    --color-primary-800: #9f1239;
+    --color-primary-900: #881337;
+}
+
+body {
+    background: linear-gradient(135deg, var(--color-primary-100) 0%, var(--color-primary-50) 40%, #ffffff 100%);
+    color: #475569;
+    overflow: hidden;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+::-webkit-scrollbar {
+    height: 6px;
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--color-primary-200);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--color-primary-400);
+}
+
+.h-dynamic-main {
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+
+.tab-content.hidden {
+    display: none !important;
+}
+
+.tab-content {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(10px) scale(0.99);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.glass-panel {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    box-shadow: 0 10px 25px -5px rgba(var(--color-primary-500), 0.1);
+}
+
+.row-locked {
+    background-color: #d1fae5 !important;
+}
+
+.row-flex-ab {
+    background-color: #fce7f3 !important;
+}
+
+.row-moved {
+    background-color: #fef9c3 !important;
+}
+
+input,
+button {
+    outline: none !important;
+    transition: all 0.2s ease;
+}
+
+/* Efek kilau halus saat progress bar aktif */
+.progress-bar-active {
+    background-size: 200% 100%;
+    animation: progressShimmer 1.4s linear infinite;
+}
+
+@keyframes progressShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* Main Pool Resize Handle */
+.main-pool-resizer {
+    width: 10px;
+    margin: 0 -2px;
+    cursor: col-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 20;
+    user-select: none;
+    touch-action: none;
+}
+
+.main-pool-resizer-bar {
+    width: 4px;
+    height: 56px;
+    border-radius: 9999px;
+    background: var(--color-primary-200);
+    transition: background-color 0.15s ease, height 0.15s ease, width 0.15s ease;
+}
+
+.main-pool-resizer:hover .main-pool-resizer-bar,
+.main-pool-resizer.is-dragging .main-pool-resizer-bar {
+    background: var(--color-primary-500);
+    height: 96px;
+    width: 5px;
+}
+
+.vertical-pool-text {
+    writing-mode: vertical-rl;
+    transform: rotate(180deg);
+}
+
